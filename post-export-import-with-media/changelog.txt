@@ -6,6 +6,36 @@ This file includes older changelog entries to help keep the main WordPress **rea
 For the most recent updates, please refer to the **"Changelog"** section in the [readme.txt file](https://plugins.svn.wordpress.org/post-export-import-with-media/trunk/readme.txt).
 
 
+= 1.17.2 – 03 October 2026 =
+* **Improvement:** Media Import Performance & Timeout Fix
+* **Fix:** Optimized code and strengthened security to address potential vulnerabilities
+
+= 1.17.1 – 11 September 2026 =
+* **Fix:** Fixe theme and plugin toolkit missing menu isuses  
+* **Fix:** Fixed the Deduplicate Slugs Issues 
+* **Fix:** Resolved large media export download failures
+
+= 1.17.0 – 08 September 2026 =
+* **New:** Post SEO Analysis & Diff Tab (Post Tools & Migration Suite)
+* **New:** Import Status Logic (Global + Override)
+* **New:** Post Diff & Version Revert 
+* **New:** Internal Link Finder & Domain Replacer
+* **New:** Post Compare (Imported vs Existing & Diff)
+* **New:** Post Cleanup Scanner & Fixer
+* **New:** Missing Featured Image Finder
+* **New:** Duplicate Post Detector
+* **New:** Orphaned Post Finder
+
+= 1.16.1 – 07 September 2026 =
+* **Fix:** Media Health & Audit Scan Issues. 
+
+= 1.16.0 – 25 August 2026 =
+* **New:** Media Health & Audit feature to scan media library, detect unused images, analyze risk/confidence levels, and calculate health score.
+* **New:** Review Unused Media dashboard with title/filename search, risk & confidence filters, and Mark Safe/Exclude decision flags.
+* **New:** Media Title & ALT Editor interface overhaul with CSV import/export workflow support.
+* **Improvement:** Gated destructive media operations (single & bulk trashing) to PRO version with seamless modal upgrade triggers.
+* **Fix:** Enqueued and localized peiwm_ajax parameters across all Media Audit sub-pages.
+
 = 1.15.1 - 21 August 2026 =
 - Fixed compatibility with WordPress 7.1
 

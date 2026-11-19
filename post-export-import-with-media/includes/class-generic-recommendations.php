@@ -1,588 +1,504 @@
 <?php
 /**
- * Recommendations System
- * 
- * Enhanced class to fetch and display recommended plugins with caching and attractive design
+ * More Tools — plugin ecosystem showcase.
+ *
+ * Fetches WordPress.org metadata for every plugin in the ecosystem (cached),
+ * then renders install-aware cards on each request so status is always live.
  *
  * @package Recommendations
- * @version 2.0.0
+ * @version 3.0.0
  */
 
 // If direct access than exit the file.
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Generic Recommendations Class
+ * Recommendations / More Tools class.
  */
 class Recommendations {
 
 	/**
-	 * Transient cache key
+	 * Transient cache key for raw WordPress.org metadata.
 	 */
-	const CACHE_KEY = 'peiwm_recommendations_data_v2';
-	
+	const CACHE_KEY = 'peiwm_ecosystem_meta_v3';
+
 	/**
-	 * Cache duration (10 days)
+	 * Cache duration when every plugin was fetched (10 days).
 	 */
 	const CACHE_DURATION = 10 * DAY_IN_SECONDS;
 
 	/**
-	 * Plugin group data with enhanced descriptions and features
+	 * Slug of this plugin (marked "You're here").
 	 */
-	private function get_group_data() {
-		return [
-			'woocommerce' => [
-				'title' => 'Transform Your WooCommerce Store Experience',
-				'description' => 'Overcome slow WooCommerce performance and unlock powerful bulk management tools.',
-				'features' => [
-					'⚡ Lightning-fast performance',
-					'🔧 Powerful bulk management',
-					'📊 Advanced analytics',
-					'🎨 Beautiful product displays'
-				],
-				'highlight' => 'Supercharge your online store'
-			],
-			'security' => [
-				'title' => 'Advanced Security & Activity Monitoring',
-				'description' => 'Protect your website from threats and monitor all activities with comprehensive security solutions.',
-				'features' => [
-					'🔒 Real-time security monitoring',
-					'📊 Detailed activity logs',
-					'🚨 Instant threat alerts',
-					'🔍 WooCommerce analytics tracking'
-				],
-				'highlight' => 'Essential for every WordPress site'
-			],
-			'forms' => [
-				'title' => 'Professional Form Builder & Integrations',
-				'description' => 'Create stunning forms with drag-and-drop simplicity and powerful integrations.',
-				'features' => [
-					'🎨 Drag & drop form builder',
-					'📱 Mobile-responsive designs',
-					'🔗 Multiple integrations (Telegram, WhatsApp, Mailchimp)',
-					'📊 Quizzes and polls support'
-				],
-				'highlight' => 'Perfect for lead generation'
-			],
-			'chat' => [
-				'title' => 'AI-Powered Customer Support & Engagement',
-				'description' => 'Transform your customer support with intelligent AI chat assistance.',
-				'features' => [
-					'🧠 AI-powered responses',
-					'💬 24/7 customer support',
-					'🎯 Smart engagement tools',
-					'📈 Boost conversion rates'
-				],
-				'highlight' => 'Increase customer satisfaction'
-			],
-			
-		];
+	const CURRENT_SLUG = 'post-export-import-with-media';
+
+	/**
+	 * Author profile on WordPress.org.
+	 */
+	const AUTHOR_PROFILE = 'https://profiles.wordpress.org/wpazleen/';
+
+	/**
+	 * Filter categories.
+	 *
+	 * @return array
+	 */
+	public static function get_categories() {
+		return array(
+			'content'    => __( 'Content & SEO', 'post-export-import-with-media' ),
+			'commerce'   => __( 'WooCommerce', 'post-export-import-with-media' ),
+			'security'   => __( 'Security', 'post-export-import-with-media' ),
+			'engagement' => __( 'Engagement', 'post-export-import-with-media' ),
+		);
 	}
 
 	/**
-	 * Enhanced plugin data with compelling descriptions
+	 * The ecosystem catalogue, in display order.
+	 *
+	 * @return array
 	 */
-	private function get_plugins_data() {
-		return [
-
-			'shop-explorer' => [
-				'name' => 'Shop Explorer – Speed Booster for WooCommerce with Powerful Bulk Tools and Management System',
-				'description' => 'Transform your WooCommerce management! Handle thousands of products effortlessly with powerful bulk tools. Speed up your store and streamline operations like never before.',
-				'group' => 'woocommerce',
-				'key_benefits' => [
-					'Bulk product management',
-					'Performance optimization',
-					'Advanced filtering',
-					'Time-saving automation'
-				]
-			],
-			'product-display' => [
-				'name' => 'Product Display for WooCommerce',
-				'description' => 'Showcase your products beautifully! Create stunning product displays with customizable layouts that convert visitors into customers. Perfect for any WooCommerce store.',
-				'group' => 'woocommerce',
-				'key_benefits' => [
-					'Beautiful product layouts',
-					'Customizable designs',
-					'Mobile responsive',
-					'Conversion optimized'
-				]
-			],
-			'notifier-to-slack' => [
-				'name' => 'Activity Guard – Complete Security, Activity Log & WooCommerce Analytics Tracker',
-				'description' => 'Your website\'s security guardian! Monitor every action, track user activities, and get instant alerts about potential threats. Perfect for WooCommerce stores with built-in analytics.',
-				'group' => 'security',
-				'key_benefits' => [
-					'Complete activity logging',
-					'Real-time security alerts',
-					'WooCommerce analytics',
-					'User behavior tracking'
-				]
-			],
-			'simple-form' => [
-				'name' => 'Simple Forms — Drag and Drop Form Builder with Quizzes, Polls & Integrations',
-				'description' => 'Build stunning forms in minutes! Create contact forms, surveys, quizzes, and polls with our intuitive drag-and-drop builder. Includes powerful integrations with Telegram, WhatsApp, and Mailchimp.',
-				'group' => 'forms',
-				'key_benefits' => [
-					'Visual drag & drop builder',
-					'Multiple form types',
-					'Instant notifications',
-					'Marketing integrations'
-				]
-			],
-			'askany' => [
-				'name' => 'AskAny – AI-Powered Chat Assistant',
-				'description' => 'Revolutionize customer support with AI! Provide instant, intelligent responses to customer queries 24/7. Boost engagement and conversion rates with smart chat assistance.',
-				'group' => 'chat',
-				'key_benefits' => [
-					'AI-powered responses',
-					'24/7 availability',
-					'Smart conversations',
-					'Easy integration'
-				]
-			],
-			
-		];
+	public static function get_plugins_data() {
+		return array(
+			self::CURRENT_SLUG                         => array(
+				'name'     => 'Post Export Import with Media',
+				'tagline'  => __( 'Migrate content with real media files', 'post-export-import-with-media' ),
+				'desc'     => __( 'Move posts, pages, users, menus, widgets, themes and settings between sites, with every image and attachment carried along. No broken links, no missing thumbnails.', 'post-export-import-with-media' ),
+				'category' => 'content',
+				'accent'   => '#f97316',
+				'benefits' => array(
+					__( 'Media-safe export & import', 'post-export-import-with-media' ),
+					__( 'Site-to-site transfers', 'post-export-import-with-media' ),
+					__( 'Post tools & media audit', 'post-export-import-with-media' ),
+				),
+			),
+			'rankmira'                                 => array(
+				'name'     => 'Rankmira',
+				'tagline'  => __( 'AI SEO with schema, sitemap & Search Console', 'post-export-import-with-media' ),
+				'desc'     => __( 'Live SEO scoring as you write, AI-generated titles and meta descriptions, schema markup, XML sitemaps, redirects and Google Search Console, all in one place.', 'post-export-import-with-media' ),
+				'category' => 'content',
+				'accent'   => '#10b981',
+				'benefits' => array(
+					__( 'Live SEO score', 'post-export-import-with-media' ),
+					__( 'AI titles & meta', 'post-export-import-with-media' ),
+					__( 'Schema, sitemap & redirects', 'post-export-import-with-media' ),
+				),
+			),
+			'postloom-ai-post-generator-and-publisher' => array(
+				'name'     => 'Postloom',
+				'tagline'  => __( 'AI post generator & autonomous publisher', 'post-export-import-with-media' ),
+				'desc'     => __( 'AI writes, illustrates, schedules and publishes your WordPress posts on autopilot, then shares each one to your social media channels.', 'post-export-import-with-media' ),
+				'category' => 'content',
+				'accent'   => '#8b5cf6',
+				'benefits' => array(
+					__( 'AI writing & images', 'post-export-import-with-media' ),
+					__( 'Scheduled auto-publishing', 'post-export-import-with-media' ),
+					__( 'Social media sharing', 'post-export-import-with-media' ),
+				),
+			),
+			'notifier-to-slack'                        => array(
+				'name'     => 'Activity Guard',
+				'tagline'  => __( 'Security, activity log & store analytics', 'post-export-import-with-media' ),
+				'desc'     => __( 'Track every action on your site, get instant alerts about suspicious activity and follow WooCommerce performance from a single dashboard.', 'post-export-import-with-media' ),
+				'category' => 'security',
+				'accent'   => '#e11d48',
+				'benefits' => array(
+					__( 'Complete activity log', 'post-export-import-with-media' ),
+					__( 'Real-time threat alerts', 'post-export-import-with-media' ),
+					__( 'WooCommerce analytics', 'post-export-import-with-media' ),
+				),
+			),
+			'simple-form'                              => array(
+				'name'     => 'Simple Forms',
+				'tagline'  => __( 'Drag & drop forms, quizzes and polls', 'post-export-import-with-media' ),
+				'desc'     => __( 'Build contact forms, surveys, quizzes and polls in minutes, with instant notifications to Telegram, WhatsApp and Mailchimp.', 'post-export-import-with-media' ),
+				'category' => 'engagement',
+				'accent'   => '#3b82f6',
+				'benefits' => array(
+					__( 'Visual form builder', 'post-export-import-with-media' ),
+					__( 'Quizzes & polls', 'post-export-import-with-media' ),
+					__( 'Marketing integrations', 'post-export-import-with-media' ),
+				),
+			),
+			'askany'                                   => array(
+				'name'     => 'AskAny',
+				'tagline'  => __( 'AI chat assistant for your visitors', 'post-export-import-with-media' ),
+				'desc'     => __( 'Answer visitor questions instantly, around the clock, with an AI assistant that boosts engagement and turns more visitors into customers.', 'post-export-import-with-media' ),
+				'category' => 'engagement',
+				'accent'   => '#06b6d4',
+				'benefits' => array(
+					__( 'AI-powered answers', 'post-export-import-with-media' ),
+					__( '24/7 availability', 'post-export-import-with-media' ),
+					__( 'Easy setup', 'post-export-import-with-media' ),
+				),
+			),
+			'shop-explorer'                            => array(
+				'name'     => 'Shop Explorer',
+				'tagline'  => __( 'Speed booster & bulk tools for WooCommerce', 'post-export-import-with-media' ),
+				'desc'     => __( 'Manage thousands of products effortlessly with powerful bulk editing, advanced filters and performance optimizations that keep your store fast.', 'post-export-import-with-media' ),
+				'category' => 'commerce',
+				'accent'   => '#f59e0b',
+				'benefits' => array(
+					__( 'Bulk product management', 'post-export-import-with-media' ),
+					__( 'Store speed boost', 'post-export-import-with-media' ),
+					__( 'Advanced filtering', 'post-export-import-with-media' ),
+				),
+			),
+			'product-display'                          => array(
+				'name'     => 'Product Display',
+				'tagline'  => __( 'Beautiful product layouts for WooCommerce', 'post-export-import-with-media' ),
+				'desc'     => __( 'Showcase products in stunning, customizable layouts that look great on every device and are built to turn browsers into buyers.', 'post-export-import-with-media' ),
+				'category' => 'commerce',
+				'accent'   => '#ec4899',
+				'benefits' => array(
+					__( 'Customizable layouts', 'post-export-import-with-media' ),
+					__( 'Mobile responsive', 'post-export-import-with-media' ),
+					__( 'Conversion focused', 'post-export-import-with-media' ),
+				),
+			),
+		);
 	}
 
 	/**
 	 * Class constructor.
 	 */
 	public function __construct() {
-		add_action( 'wp_ajax_fetch_recommendations', [ $this, 'fetch_all' ] );
-		
-		// Clear cache on plugin activation/deactivation for fresh data
-		add_action( 'activated_plugin', [ $this, 'clear_cache' ] );
-		add_action( 'deactivated_plugin', [ $this, 'clear_cache' ] );
+		if ( has_action( 'wp_ajax_fetch_recommendations', array( __CLASS__, 'ajax_fetch' ) ) ) {
+			return; // Already hooked by another instance.
+		}
+		add_action( 'wp_ajax_fetch_recommendations', array( __CLASS__, 'ajax_fetch' ) );
 	}
 
 	/**
-	 * Fetch products ajax endpoint with caching.
+	 * AJAX: return rendered cards.
 	 */
-	public function fetch_all() {
+	public static function ajax_fetch() {
 		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'peiwm_recommendations_nonce' ) ) {
-			wp_send_json_error( array(
-				'message' => __( 'Security check failed', 'post-export-import-with-media' ),
-			) );
+			wp_send_json_error( array( 'message' => __( 'Security check failed', 'post-export-import-with-media' ) ) );
 		}
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( array(
-				'message' => __( 'Permission denied', 'post-export-import-with-media' ),
-			) );
+			wp_send_json_error( array( 'message' => __( 'Permission denied', 'post-export-import-with-media' ) ) );
 		}
 
-		// Check if we should force refresh (for development/testing)
-		$force_refresh = isset( $_POST['force_refresh'] ) && $_POST['force_refresh'] === '1';
-		
-		// Try to get cached data first (unless force refresh)
-		$cached_data = false;
-		if ( ! $force_refresh ) {
-			$cached_data = get_transient( self::CACHE_KEY );
-		}
-		
-		if ( false !== $cached_data ) {
-			// Return cached data
-			wp_send_json_success([
-				'plugin_cards_html' => $cached_data['plugin_cards_html'],
-				'header_data' => $cached_data['header_data'],
-				'from_cache' => true
-			]);
-			wp_die();
-		}
+		$force = isset( $_POST['force_refresh'] ) && '1' === $_POST['force_refresh'];
+		$meta  = self::get_meta( $force );
 
-		// Clear cache if force refresh or generate fresh data
-		if ( $force_refresh ) {
-			delete_transient( self::CACHE_KEY );
-		}
+		$plugins   = self::get_plugins_data();
+		$installed = 0;
+		$icons     = array();
 
-		// Generate fresh data
 		ob_start();
-		$this->get_all_products();
-		$plugin_cards_html = ob_get_clean();
-
-		// Prepare header data
-		$group_data = $this->get_group_data();
-		$header_data = [];
-		
-		foreach ( $group_data as $key => $data ) {
-			$header_data[$key] = [
-				'title' => $data['title'],
-				'content' => $data['description'],
-				'features' => $data['features'],
-				'highlight' => $data['highlight']
-			];
+		$index = 0;
+		foreach ( $plugins as $slug => $info ) {
+			$api    = isset( $meta[ $slug ] ) ? $meta[ $slug ] : array();
+			$status = self::render_card( $slug, $info, $api, $index++ );
+			if ( 'not_installed' !== $status ) {
+				++$installed;
+			}
+			$icons[] = array(
+				'slug'    => $slug,
+				'name'    => $info['name'],
+				'icon'    => self::icon_url( $slug, $api ),
+				'accent'  => $info['accent'],
+				'current' => self::CURRENT_SLUG === $slug,
+			);
 		}
+		self::render_team_card( count( $plugins ), $index );
+		$html = ob_get_clean();
 
-		// Cache the data
-		$cache_data = [
-			'plugin_cards_html' => $plugin_cards_html,
-			'header_data' => $header_data
-		];
-		set_transient( self::CACHE_KEY, $cache_data, self::CACHE_DURATION );
-
-		// Return fresh data
-		wp_send_json_success([
-			'plugin_cards_html' => $plugin_cards_html,
-			'header_data' => $header_data,
-			'from_cache' => false
-		]);
-		wp_die();
+		wp_send_json_success(
+			array(
+				'html'      => $html,
+				'icons'     => $icons,
+				'installed' => $installed,
+				'total'     => count( $plugins ),
+			)
+		);
 	}
 
 	/**
-	 * Get all products without WooCommerce dependency checks.
+	 * Raw WordPress.org metadata per slug (cached).
+	 *
+	 * @param bool $force Bypass cache.
+	 * @return array
 	 */
-	public function get_all_products() {
+	private static function get_meta( $force = false ) {
+		if ( ! $force ) {
+			$cached = get_transient( self::CACHE_KEY );
+			if ( is_array( $cached ) ) {
+				return $cached;
+			}
+		}
+
 		require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
-		remove_all_filters( 'plugins_api' );
 
-		$plugins_allowedtags = [
-			'a' => [ 'href' => [], 'title' => [], 'target' => [] ],
-			'abbr' => [ 'title' => [] ],
-			'acronym' => [ 'title' => [] ],
-			'code' => [], 'pre' => [], 'em' => [], 'strong' => [],
-			'ul' => [], 'ol' => [], 'li' => [], 'p' => [], 'br' => [],
-		];
+		$meta   = array();
+		$failed = false;
 
-		$recommended_plugins = [];
-		$plugins_data = $this->get_plugins_data();
-
-		// Fetch all plugins
-		foreach ( $plugins_data as $slug => $info ) {
-			$data = plugins_api( 'plugin_information', [
-				'slug' => $slug,
-				'fields' => [ 'short_description' => true, 'icons' => true, 'reviews' => false ]
-			] );
+		foreach ( array_keys( self::get_plugins_data() ) as $slug ) {
+			$data = plugins_api(
+				'plugin_information',
+				array(
+					'slug'   => $slug,
+					'fields' => array(
+						'short_description' => false,
+						'sections'          => false,
+						'icons'             => true,
+						'reviews'           => false,
+						'versions'          => false,
+						'screenshots'       => false,
+						'banners'           => false,
+						'tags'              => false,
+						'contributors'      => false,
+					),
+				)
+			);
 
 			if ( $data && ! is_wp_error( $data ) ) {
-				$recommended_plugins[$slug] = $data;
-				$recommended_plugins[$slug]->name = sanitize_text_field( $info['name'] );
-				$recommended_plugins[$slug]->short_description = esc_html( $info['description'] );
-				$recommended_plugins[$slug]->group = $info['group'];
-				$recommended_plugins[$slug]->key_benefits = $info['key_benefits'];
+				$data          = (array) $data;
+				$meta[ $slug ] = array(
+					'version'         => isset( $data['version'] ) ? (string) $data['version'] : '',
+					'last_updated'    => isset( $data['last_updated'] ) ? (string) $data['last_updated'] : '',
+					'requires'        => isset( $data['requires'] ) ? $data['requires'] : false,
+					'requires_php'    => isset( $data['requires_php'] ) ? $data['requires_php'] : false,
+					'active_installs' => isset( $data['active_installs'] ) ? (int) $data['active_installs'] : 0,
+					'rating'          => isset( $data['rating'] ) ? (int) $data['rating'] : 0,
+					'num_ratings'     => isset( $data['num_ratings'] ) ? (int) $data['num_ratings'] : 0,
+					'icons'           => isset( $data['icons'] ) ? (array) $data['icons'] : array(),
+				);
+			} else {
+				$failed = true;
 			}
 		}
 
-		// Get group data
-		$group_data = $this->get_group_data();
-		$current_group = '';
+		// Retry sooner if WordPress.org was unreachable for any plugin.
+		set_transient( self::CACHE_KEY, $meta, $failed ? HOUR_IN_SECONDS : self::CACHE_DURATION );
 
-		foreach ( (array) $recommended_plugins as $plugin ) {
-			if ( is_object( $plugin ) ) {
-				$plugin = (array) $plugin;
+		return $meta;
+	}
+
+	/**
+	 * Best icon URL for a plugin.
+	 *
+	 * @param string $slug Slug.
+	 * @param array  $api  Metadata.
+	 * @return string
+	 */
+	private static function icon_url( $slug, $api ) {
+		$icons = isset( $api['icons'] ) ? $api['icons'] : array();
+		foreach ( array( 'svg', '2x', '1x', 'default' ) as $key ) {
+			if ( ! empty( $icons[ $key ] ) ) {
+				return $icons[ $key ];
 			}
+		}
+		return 'https://s.w.org/plugins/geopattern-icon/' . rawurlencode( $slug ) . '.svg';
+	}
 
-			// Display the group heading
-			if ( isset( $plugin['group'] ) && $plugin['group'] !== $current_group ) {
-				$group_name = $plugin['group'];
+	/**
+	 * Render one plugin card.
+	 *
+	 * @param string $slug  Slug.
+	 * @param array  $info  Catalogue entry.
+	 * @param array  $api   WordPress.org metadata (may be empty).
+	 * @param int    $index Position, for staggered entrance.
+	 * @return string Install state: active | installed | not_installed.
+	 */
+	private static function render_card( $slug, $info, $api, $index ) {
+		$is_current  = self::CURRENT_SLUG === $slug;
+		$categories  = self::get_categories();
+		$cat_label   = isset( $categories[ $info['category'] ] ) ? $categories[ $info['category'] ] : '';
+		$version     = isset( $api['version'] ) ? $api['version'] : '';
+		$details_url = self_admin_url( 'plugin-install.php?tab=plugin-information&plugin=' . rawurlencode( $slug ) . '&TB_iframe=true&width=772&height=600' );
 
-				// Close previous group
-				if ( ! empty( $current_group ) ) {
-					echo '</div></div></div>';
-				}
+		list( $action_html, $state ) = self::get_action( $slug, $info, $api, $is_current );
 
-				// Get group info
-				$group_info = isset( $group_data[$group_name] ) ? $group_data[$group_name] : [
-					'title' => ucfirst( $group_name ),
-					'description' => 'Recommended plugins for ' . $group_name,
-					'features' => [],
-					'highlight' => ''
-				];
-				
-				// Start new group with enhanced design
-				echo '<div class="recommendation-section plugin-group-section">';
-				echo '<div class="section-header">';
-				echo '<h2 class="group-title">' . esc_html( $group_info['title'] ) . '</h2>';
-				echo '<p class="group-description">' . esc_html( $group_info['description'] ) . '</p>';
-				
-				if ( ! empty( $group_info['features'] ) ) {
-					echo '<div class="group-features">';
-					echo '<ul class="features-list">';
-					foreach ( $group_info['features'] as $feature ) {
-						echo '<li>' . esc_html( $feature ) . '</li>';
-					}
-					echo '</ul>';
-					if ( ! empty( $group_info['highlight'] ) ) {
-						echo '<span class="group-highlight">' . esc_html( $group_info['highlight'] ) . '</span>';
-					}
-					echo '</div>';
-				}
-				
-				echo '</div>';
-				echo '<div class="plugin-group">';
-				echo '<div class="plugin-items">';
+		$classes = array( 'plugin-card', 'plugin-card-' . sanitize_html_class( $slug ), 'peiwm-eco-card' );
+		if ( $is_current ) {
+			$classes[] = 'is-current';
+		}
+		if ( 'active' === $state ) {
+			$classes[] = 'is-active';
+		}
+		?>
+		<article class="<?php echo esc_attr( implode( ' ', $classes ) ); ?>" data-cat="<?php echo esc_attr( $info['category'] ); ?>" style="--accent: <?php echo esc_attr( $info['accent'] ); ?>; --i: <?php echo (int) $index; ?>;">
+			<?php if ( $is_current ) : ?>
+				<span class="peiwm-eco-ribbon"><?php esc_html_e( "You're here", 'post-export-import-with-media' ); ?></span>
+			<?php endif; ?>
 
-				$current_group = $plugin['group'];
-			}
+			<div class="peiwm-eco-card__head">
+				<a href="<?php echo esc_url( $details_url ); ?>" class="thickbox open-plugin-details-modal peiwm-eco-card__icon" aria-label="<?php echo esc_attr( sprintf( /* translators: %s plugin name */ __( 'More information about %s', 'post-export-import-with-media' ), $info['name'] ) ); ?>">
+					<img src="<?php echo esc_url( self::icon_url( $slug, $api ) ); ?>" alt="" loading="lazy" width="64" height="64" />
+				</a>
+				<div class="peiwm-eco-card__pills">
+					<span class="peiwm-eco-pill peiwm-eco-pill--cat"><?php echo esc_html( $cat_label ); ?></span>
+					<span class="peiwm-eco-pill peiwm-eco-pill--free"><?php esc_html_e( 'Free', 'post-export-import-with-media' ); ?></span>
+				</div>
+			</div>
 
-			// Plugin card HTML
-			$this->render_enhanced_plugin_card( $plugin, $plugins_allowedtags );
+			<h3 class="peiwm-eco-card__title">
+				<a href="<?php echo esc_url( $details_url ); ?>" class="thickbox open-plugin-details-modal"><?php echo esc_html( $info['name'] ); ?></a>
+			</h3>
+			<p class="peiwm-eco-card__tagline"><?php echo esc_html( $info['tagline'] ); ?></p>
+			<p class="peiwm-eco-card__desc"><?php echo esc_html( $info['desc'] ); ?></p>
+
+			<ul class="peiwm-eco-card__benefits">
+				<?php foreach ( $info['benefits'] as $benefit ) : ?>
+					<li><?php echo esc_html( $benefit ); ?></li>
+				<?php endforeach; ?>
+			</ul>
+
+			<div class="peiwm-eco-card__foot">
+				<div class="peiwm-eco-card__meta">
+					<?php if ( $version ) : ?>
+						<span>v<?php echo esc_html( $version ); ?></span>
+					<?php endif; ?>
+					<?php if ( ! empty( $api['last_updated'] ) && strtotime( $api['last_updated'] ) ) : ?>
+						<span>
+							<?php
+							/* translators: %s human time diff */
+							printf( esc_html__( 'Updated %s ago', 'post-export-import-with-media' ), esc_html( human_time_diff( strtotime( $api['last_updated'] ) ) ) );
+							?>
+						</span>
+					<?php endif; ?>
+				</div>
+				<div class="peiwm-eco-card__actions">
+					<?php echo $action_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in get_action(). ?>
+					<a href="<?php echo esc_url( $details_url ); ?>" class="thickbox open-plugin-details-modal peiwm-eco-details" data-title="<?php echo esc_attr( $info['name'] ); ?>"><?php esc_html_e( 'Details', 'post-export-import-with-media' ); ?></a>
+				</div>
+			</div>
+		</article>
+		<?php
+		return $state;
+	}
+
+	/**
+	 * Primary action button + install state.
+	 *
+	 * Keeps WordPress core class names (install-now, activate-now, update-now)
+	 * so wp.updates can install in place without leaving the page.
+	 *
+	 * @param string $slug       Slug.
+	 * @param array  $info       Catalogue entry.
+	 * @param array  $api        Metadata.
+	 * @param bool   $is_current Is this plugin.
+	 * @return array [ html, state ]
+	 */
+	private static function get_action( $slug, $info, $api, $is_current ) {
+		if ( $is_current ) {
+			return array( '<span class="button peiwm-eco-btn peiwm-eco-btn--here" aria-disabled="true">' . esc_html__( 'In use', 'post-export-import-with-media' ) . '</span>', 'active' );
 		}
 
-		// Close last group
-		if ( ! empty( $current_group ) ) {
-			echo '</div></div></div>';
+		require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+		$plugin = array(
+			'slug'    => $slug,
+			'name'    => $info['name'],
+			'version' => isset( $api['version'] ) ? $api['version'] : '',
+		);
+		$status = install_plugin_install_status( $plugin );
+		$name   = $info['name'];
+
+		$compatible = is_php_version_compatible( isset( $api['requires_php'] ) ? $api['requires_php'] : null )
+			&& is_wp_version_compatible( isset( $api['requires'] ) ? $api['requires'] : null );
+
+		$file = isset( $status['file'] ) ? $status['file'] : '';
+
+		if ( $file && is_plugin_active( $file ) ) {
+			return array( '<span class="button peiwm-eco-btn peiwm-eco-btn--active" aria-disabled="true">' . esc_html__( 'Active', 'post-export-import-with-media' ) . '</span>', 'active' );
+		}
+
+		switch ( $status['status'] ) {
+			case 'install':
+				if ( ! current_user_can( 'install_plugins' ) || empty( $status['url'] ) ) {
+					return array( '', 'not_installed' );
+				}
+				if ( ! $compatible ) {
+					return array( '<button type="button" class="button peiwm-eco-btn button-disabled" disabled>' . esc_html__( 'Incompatible', 'post-export-import-with-media' ) . '</button>', 'not_installed' );
+				}
+				return array(
+					sprintf(
+						'<a class="install-now button peiwm-eco-btn" data-slug="%1$s" href="%2$s" aria-label="%3$s" data-name="%4$s">%5$s</a>',
+						esc_attr( $slug ),
+						esc_url( $status['url'] ),
+						/* translators: %s plugin name */
+						esc_attr( sprintf( __( 'Install %s now', 'post-export-import-with-media' ), $name ) ),
+						esc_attr( $name ),
+						esc_html__( 'Install Now', 'post-export-import-with-media' )
+					),
+					'not_installed',
+				);
+
+			case 'update_available':
+				if ( current_user_can( 'update_plugins' ) && ! empty( $status['url'] ) && $compatible ) {
+					return array(
+						sprintf(
+							'<a class="update-now button peiwm-eco-btn" data-plugin="%1$s" data-slug="%2$s" href="%3$s" data-name="%4$s">%5$s</a>',
+							esc_attr( $file ),
+							esc_attr( $slug ),
+							esc_url( $status['url'] ),
+							esc_attr( $name ),
+							esc_html__( 'Update Now', 'post-export-import-with-media' )
+						),
+						'installed',
+					);
+				}
+				// Fall through to activate when update isn't possible.
+
+			default:
+				if ( $file && current_user_can( 'activate_plugin', $file ) ) {
+					$url = add_query_arg(
+						array(
+							'_wpnonce' => wp_create_nonce( 'activate-plugin_' . $file ),
+							'action'   => 'activate',
+							'plugin'   => $file,
+						),
+						network_admin_url( 'plugins.php' )
+					);
+					return array(
+						sprintf(
+							'<a href="%1$s" class="activate-now button peiwm-eco-btn" aria-label="%2$s">%3$s</a>',
+							esc_url( $url ),
+							/* translators: %s plugin name */
+							esc_attr( sprintf( __( 'Activate %s', 'post-export-import-with-media' ), $name ) ),
+							esc_html__( 'Activate', 'post-export-import-with-media' )
+						),
+						'installed',
+					);
+				}
+				return array( '<span class="button peiwm-eco-btn peiwm-eco-btn--active" aria-disabled="true">' . esc_html__( 'Installed', 'post-export-import-with-media' ) . '</span>', 'installed' );
 		}
 	}
 
 	/**
-	 * Render enhanced plugin card without ratings and active installations
+	 * Closing tile of the 3×3 grid.
+	 *
+	 * @param int $total Plugin count.
+	 * @param int $index Position.
 	 */
-	private function render_enhanced_plugin_card( $plugin, $plugins_allowedtags ) {
-		$title = wp_kses( $plugin['name'], $plugins_allowedtags );
-		$description = wp_strip_all_tags( $plugin['short_description'] );
-		$version = wp_kses( $plugin['version'], $plugins_allowedtags );
-		$name = wp_strip_all_tags( $title . ' ' . $version );
-
-		$author = wp_kses( $plugin['author'], $plugins_allowedtags );
-		if ( ! empty( $author ) ) {
-			$author = ' <cite>' . sprintf( __( 'By %s', 'post-export-import-with-media' ), $author ) . '</cite>';
-		}
-
-		// Compatibility checks
-		$requires_php = isset( $plugin['requires_php'] ) ? $plugin['requires_php'] : null;
-		$requires_wp = isset( $plugin['requires'] ) ? $plugin['requires'] : null;
-		$compatible_php = is_php_version_compatible( $requires_php );
-		$compatible_wp = is_wp_version_compatible( $requires_wp );
-
-		// Action links
-		$action_links = [];
-		if ( current_user_can( 'install_plugins' ) || current_user_can( 'update_plugins' ) ) {
-			$status = install_plugin_install_status( $plugin );
-			$action_links = $this->get_action_links( $status, $plugin, $name, $compatible_php, $compatible_wp );
-		}
-
-		// Details link
-		$details_link = esc_url( self_admin_url(
-			'plugin-install.php?tab=plugin-information&amp;plugin=' . $plugin['slug']
-			. '&amp;TB_iframe=true&amp;width=600&amp;height=550'
-		) );
-
-		$action_links[] = sprintf(
-			'<a href="%s" class="thickbox open-plugin-details-modal" aria-label="%s" data-title="%s">%s</a>',
-			esc_url( $details_link ),
-			esc_attr( sprintf( __( 'More information about %s', 'post-export-import-with-media' ), $name ) ),
-			esc_attr( $name ),
-			__( 'More Details', 'post-export-import-with-media' )
-		);
-
-		// Icon URL
-		$plugin_icon_url = $this->get_plugin_icon_url( $plugin );
-
-		$action_links = apply_filters( 'plugin_install_action_links', $action_links, $plugin );
-		$last_updated_timestamp = strtotime( $plugin['last_updated'] );
-
-		// Render the enhanced card with new layout
+	private static function render_team_card( $total, $index ) {
 		?>
-		<div class="plugin-card plugin-card-<?php echo sanitize_html_class( $plugin['slug'] ); ?> enhanced-plugin-card">
-			<?php $this->render_compatibility_notice( $compatible_php, $compatible_wp ); ?>
-			
-			<div class="plugin-card-content">
-				<!-- Large Plugin Icon -->
-				<div class="plugin-icon-section">
-					<a href="<?php echo esc_url( $details_link ); ?>" class="thickbox open-plugin-details-modal">
-						<img src="<?php echo esc_attr( $plugin_icon_url ); ?>" class="plugin-icon-large" alt="<?php echo esc_attr( $title ); ?>" />
-					</a>
-				</div>
-				
-				<!-- Plugin Info -->
-				<div class="plugin-info-section">
-					<h3 class="plugin-title">
-						<a href="<?php echo esc_url( $details_link ); ?>" class="thickbox open-plugin-details-modal">
-							<?php echo esc_html( $title ); ?>
-						</a>
-					</h3>
-					
-					<?php if ( ! empty( $plugin['key_benefits'] ) ) : ?>
-						<div class="plugin-benefits">
-							<?php foreach ( array_slice( $plugin['key_benefits'], 0, 3 ) as $benefit ) : ?>
-								<span class="benefit-tag"><?php echo esc_html( $benefit ); ?></span>
-							<?php endforeach; ?>
-						</div>
-					<?php endif; ?>
-					
-					<div class="plugin-description">
-						<p><?php echo esc_html( $description ); ?></p>
-						
-						<?php if ( ! empty( $plugin['key_benefits'] ) ) : ?>
-							<div class="key-features">
-								<h4>✨ Key Features:</h4>
-								<ul>
-									<?php foreach ( $plugin['key_benefits'] as $benefit ) : ?>
-										<li><?php echo esc_html( $benefit ); ?></li>
-									<?php endforeach; ?>
-								</ul>
-							</div>
-						<?php endif; ?>
-					</div>
-				</div>
-				
-				<!-- Plugin Actions -->
-				<div class="plugin-actions-section">
-					<?php if ( $action_links ) : ?>
-						<div class="action-buttons">
-							<?php foreach ( $action_links as $link ) : ?>
-								<?php echo wp_kses_post( $link ); ?>
-							<?php endforeach; ?>
-						</div>
-					<?php endif; ?>
-				</div>
-			</div>
-			
-			<!-- Plugin Meta Footer -->
-			<div class="plugin-card-footer">
-				<div class="plugin-meta">
-					<div class="meta-item">
-						<strong><?php esc_attr_e( 'Last Updated:', 'post-export-import-with-media' ); ?></strong>
-						<?php printf( esc_html( __( '%s ago', 'post-export-import-with-media' ) ), esc_html( human_time_diff( $last_updated_timestamp ) ) ); ?>
-					</div>
-					<div class="meta-item">
-						<strong><?php esc_attr_e( 'Version:', 'post-export-import-with-media' ); ?></strong>
-						<?php echo esc_html( $version ); ?>
-					</div>
-					<?php if ( ! empty( $author ) ) : ?>
-						<div class="meta-item author-info">
-							<?php echo $author; //phpcs:ignore ?>
-						</div>
-					<?php endif; ?>
-				</div>
-			</div>
-		</div>
+		<article class="peiwm-eco-card peiwm-eco-team" data-cat="all" style="--i: <?php echo (int) $index; ?>;">
+			<div class="peiwm-eco-team__glow" aria-hidden="true"></div>
+			<span class="peiwm-eco-team__num"><?php echo (int) $total; ?></span>
+			<h3 class="peiwm-eco-team__title"><?php esc_html_e( 'Plugins. One team.', 'post-export-import-with-media' ); ?></h3>
+			<p class="peiwm-eco-team__text"><?php esc_html_e( 'Built and supported by the same people, designed to work beautifully side by side. Every plugin is free to start on WordPress.org.', 'post-export-import-with-media' ); ?></p>
+			<a class="peiwm-eco-team__link" href="<?php echo esc_url( self::AUTHOR_PROFILE ); ?>" target="_blank" rel="noopener noreferrer">
+				<?php esc_html_e( 'View all on WordPress.org', 'post-export-import-with-media' ); ?>
+				<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+			</a>
+		</article>
 		<?php
 	}
 
 	/**
-	 * Get plugin icon URL with fallback
+	 * Clear cache.
 	 */
-	private function get_plugin_icon_url( $plugin ) {
-		if ( ! empty( $plugin['icons']['svg'] ) ) {
-			return $plugin['icons']['svg'];
-		} elseif ( ! empty( $plugin['icons']['2x'] ) ) {
-			return $plugin['icons']['2x'];
-		} elseif ( ! empty( $plugin['icons']['1x'] ) ) {
-			return $plugin['icons']['1x'];
-		} elseif ( ! empty( $plugin['icons']['default'] ) ) {
-			return $plugin['icons']['default'];
-		} else {
-			return 'https://s.w.org/plugins/geopattern-icon/' . $plugin['slug'] . '.svg';
-		}
-	}
-
-	/**
-	 * Get action links for plugin
-	 */
-	private function get_action_links( $status, $plugin, $name, $compatible_php, $compatible_wp ) {
-		$action_links = [];
-
-		switch ( $status['status'] ) {
-			case 'install':
-				if ( $status['url'] ) {
-					if ( $compatible_php && $compatible_wp ) {
-						$action_links[] = sprintf(
-							'<a class="install-now button button-primary" data-slug="%s" href="%s" aria-label="%s" data-name="%s">%s</a>',
-							esc_attr( $plugin['slug'] ),
-							esc_url( $status['url'] ),
-							esc_attr( sprintf( _x( 'Install %s now', 'plugin', 'post-export-import-with-media' ), $name ) ),
-							esc_attr( $name ),
-							__( 'Install Now', 'post-export-import-with-media' )
-						);
-					} else {
-						$action_links[] = sprintf(
-							'<button type="button" class="button button-disabled" disabled="disabled">%s</button>',
-							_x( 'Cannot Install', 'plugin', 'post-export-import-with-media' )
-						);
-					}
-				}
-				break;
-
-			case 'update_available':
-				if ( $status['url'] && $compatible_php && $compatible_wp ) {
-					$action_links[] = sprintf(
-						'<a class="update-now button button-primary aria-button-if-js" data-plugin="%s" data-slug="%s" href="%s" aria-label="%s" data-name="%s">%s</a>',
-						esc_attr( $status['file'] ),
-						esc_attr( $plugin['slug'] ),
-						esc_url( $status['url'] ),
-						esc_attr( sprintf( _x( 'Update %s now', 'plugin', 'post-export-import-with-media' ), $name ) ),
-						esc_attr( $name ),
-						__( 'Update Now', 'post-export-import-with-media' )
-					);
-				} else {
-					$action_links[] = sprintf(
-						'<button type="button" class="button button-disabled" disabled="disabled">%s</button>',
-						_x( 'Cannot Update', 'plugin', 'post-export-import-with-media' )
-					);
-				}
-				break;
-
-			case 'latest_installed':
-			case 'newer_installed':
-				if ( is_plugin_active( $status['file'] ) ) {
-					$action_links[] = sprintf(
-						'<button type="button" class="button button-success" disabled="disabled">✅ %s</button>',
-						_x( 'Active', 'plugin', 'post-export-import-with-media' )
-					);
-				} elseif ( current_user_can( 'activate_plugin', $status['file'] ) ) {
-					$button_text = esc_html__( 'Activate', 'post-export-import-with-media' );
-					$button_label = _x( 'Activate %s', 'plugin', 'post-export-import-with-media' );
-					$activate_url = add_query_arg([
-						'_wpnonce' => wp_create_nonce( 'activate-plugin_' . $status['file'] ),
-						'action' => 'activate',
-						'plugin' => $status['file'],
-					], network_admin_url( 'plugins.php' ) );
-
-					if ( is_network_admin() ) {
-						$button_text = __( 'Network Activate', 'post-export-import-with-media' );
-						$button_label = _x( 'Network Activate %s', 'plugin', 'post-export-import-with-media' );
-						$activate_url = add_query_arg( [ 'networkwide' => 1 ], $activate_url );
-					}
-
-					$action_links[] = sprintf(
-						'<a href="%1$s" class="button button-primary activate-now" aria-label="%2$s">%3$s</a>',
-						esc_url( $activate_url ),
-						esc_attr( sprintf( $button_label, $plugin['name'] ) ),
-						$button_text
-					);
-				} else {
-					$action_links[] = sprintf(
-						'<button type="button" class="button button-secondary" disabled="disabled">%s</button>',
-						_x( 'Installed', 'plugin', 'post-export-import-with-media' )
-					);
-				}
-				break;
-		}
-
-		return $action_links;
-	}
-
-	/**
-	 * Render compatibility notice
-	 */
-	private function render_compatibility_notice( $compatible_php, $compatible_wp ) {
-		if ( $compatible_php && $compatible_wp ) {
-			return;
-		}
-
-		echo '<div class="notice inline notice-error notice-alt"><p>';
-		if ( ! $compatible_php && ! $compatible_wp ) {
-			esc_html_e( 'This plugin doesn&#8217;t work with your versions of WordPress and PHP.', 'post-export-import-with-media' );
-		} elseif ( ! $compatible_wp ) {
-			esc_html_e( 'This plugin doesn&#8217;t work with your version of WordPress.', 'post-export-import-with-media' );
-		} elseif ( ! $compatible_php ) {
-			esc_html_e( 'This plugin doesn&#8217;t work with your version of PHP.', 'post-export-import-with-media' );
-		}
-		echo '</p></div>';
-	}
-
-	/**
-	 * Clear cache (useful for development or manual refresh)
-	 */
-	public function clear_cache() {
+	public static function clear_cache() {
 		delete_transient( self::CACHE_KEY );
-		// Also clear the old cache key
+		delete_transient( 'peiwm_recommendations_data_v2' );
 		delete_transient( 'peiwm_recommendations_data' );
 	}
-
 }
 
-// Initialize the class
+// Initialize the class.
 new Recommendations();

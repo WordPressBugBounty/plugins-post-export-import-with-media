@@ -108,6 +108,7 @@ class PEIWM_Post_Handler {
 					'categories'    => $this->get_post_categories_secure( $post->ID ),
 					'tags'          => $this->get_post_tags_secure( $post->ID ),
 					'meta'          => $this->get_post_meta_secure( $post->ID ),
+					'rankmira'      => class_exists( 'PEIWM_Rankmira_Compat' ) ? PEIWM_Rankmira_Compat::export_post( $post->ID ) : null,
 					'featured_image' => $this->get_featured_image_secure( $post->ID ),
 					'content_images' => $this->get_content_images_secure( $post->post_content ),
 					'source_url'    => home_url(),
@@ -156,7 +157,8 @@ class PEIWM_Post_Handler {
 
 			global $wpdb;
 			$posts = $wpdb->get_results( $wpdb->prepare(
-				"SELECT * FROM {$wpdb->posts} WHERE post_type = 'post' AND post_status IN ('publish', 'draft', 'pending') ORDER BY ID ASC LIMIT %d OFFSET %d",
+				// Same statuses as the non-chunked export and pro (private + scheduled were silently skipped).
+				"SELECT * FROM {$wpdb->posts} WHERE post_type = 'post' AND post_status IN ('publish', 'draft', 'pending', 'private', 'future') ORDER BY ID ASC LIMIT %d OFFSET %d",
 				$chunk_size,
 				$offset
 			) );
@@ -180,25 +182,26 @@ class PEIWM_Post_Handler {
 					'acf_fields'    => array(),
 				);
 
-				wp_cache_flush();
+				PEIWM_Meta_Transfer::flush_runtime_cache(); // Memory only; never wipes Redis/Memcached.
 				$post_data['categories'] = $this->get_post_categories_secure( $post->ID );
 
-				wp_cache_flush();
+				PEIWM_Meta_Transfer::flush_runtime_cache(); // Memory only; never wipes Redis/Memcached.
 				$post_data['tags'] = $this->get_post_tags_secure( $post->ID );
 
-				wp_cache_flush();
+				PEIWM_Meta_Transfer::flush_runtime_cache(); // Memory only; never wipes Redis/Memcached.
 				$post_data['meta'] = $this->get_post_meta_secure( $post->ID );
+				$post_data['rankmira'] = class_exists( 'PEIWM_Rankmira_Compat' ) ? PEIWM_Rankmira_Compat::export_post( $post->ID ) : null;
 
-				wp_cache_flush();
+				PEIWM_Meta_Transfer::flush_runtime_cache(); // Memory only; never wipes Redis/Memcached.
 				$post_data['featured_image'] = $this->get_featured_image_secure( $post->ID );
 
-				wp_cache_flush();
+				PEIWM_Meta_Transfer::flush_runtime_cache(); // Memory only; never wipes Redis/Memcached.
 				$post_data['content_images'] = $this->get_content_images_secure( $post->post_content );
 
 				$export_data[] = $post_data;
 				
 				// Memory cleanup: Clear WordPress object cache after each post to prevent memory buildup
-				wp_cache_flush();
+				PEIWM_Meta_Transfer::flush_runtime_cache(); // Memory only; never wipes Redis/Memcached.
 				$wpdb->queries = array();
 				
 				// Periodically force PHP garbage collection
@@ -209,7 +212,7 @@ class PEIWM_Post_Handler {
 
 			// Final cache flush before sending response
 			wp_suspend_cache_addition( false );
-			wp_cache_flush();
+			PEIWM_Meta_Transfer::flush_runtime_cache(); // Memory only; never wipes Redis/Memcached.
 			wp_reset_postdata();
 
 			$has_more = count( $posts ) === $chunk_size;
@@ -362,7 +365,7 @@ class PEIWM_Post_Handler {
 			$required_fields = array( 'post_title', 'post_type' );
 			foreach ( $required_fields as $field ) {
 				if ( ! isset( $post_data[ $field ] ) ) {
-					error_log( 'PEIWM Security: Missing required field in post import: ' . $field );
+					// error_log( 'PEIWM Security: Missing required field in post import: ' . $field );
 					throw new Exception( sprintf( esc_html__( 'Invalid post data: missing required field', 'post-export-import-with-media' ) ) );
 				}
 			}
@@ -535,6 +538,12 @@ class PEIWM_Post_Handler {
 				$this->import_post_tags_secure( $post_id, $sanitized_post_data['tags'] );
 			}
 
+			// Category / tag archive SEO (Rankmira, Rank Math, Yoast, SEOPress, AIOSEO, TSF) — fills empty values only.
+			if ( class_exists( 'PEIWM_Term_SEO_Compat' ) ) {
+				PEIWM_Term_SEO_Compat::import_terms( $sanitized_post_data['categories'], 'category', $sanitized_post_data['source_url'] );
+				PEIWM_Term_SEO_Compat::import_terms( $sanitized_post_data['tags'], 'post_tag', $sanitized_post_data['source_url'] );
+			}
+
 			// Import meta data
 			if ( ! empty( $sanitized_post_data['meta'] ) && is_array( $sanitized_post_data['meta'] ) ) {
 				$this->import_post_meta_secure( $post_id, $sanitized_post_data['meta'] );
@@ -572,11 +581,16 @@ class PEIWM_Post_Handler {
 				) );
 			}
 
+			// Restore Rankmira SEO data + score LAST (Rankmira re-scores on save_post).
+			if ( ! empty( $sanitized_post_data['rankmira'] ) && class_exists( 'PEIWM_Rankmira_Compat' ) ) {
+				PEIWM_Rankmira_Compat::import_post( $post_id, $sanitized_post_data['rankmira'], $sanitized_post_data['source_url'] );
+			}
+
 			// Reset global post data once at the end
 			wp_reset_postdata();
 			
 			// Clear object cache to prevent memory buildup
-			wp_cache_flush();
+			PEIWM_Meta_Transfer::flush_runtime_cache(); // Memory only; never wipes Redis/Memcached.
 
 			// Get detailed import results
 			$import_results = $this->get_import_results();
@@ -603,7 +617,7 @@ class PEIWM_Post_Handler {
 
 		} catch ( Exception $e ) {
 			// Clear cache on error too
-			wp_cache_flush();
+			PEIWM_Meta_Transfer::flush_runtime_cache(); // Memory only; never wipes Redis/Memcached.
 			wp_send_json_error( array( 'message' => esc_html__( 'Import failed. Please check the file format.', 'post-export-import-with-media' ) ) );
 		}
 	}
@@ -766,39 +780,8 @@ class PEIWM_Post_Handler {
 	 * @return array Post meta
 	 */
 	private function get_post_meta_secure( $post_id ) {
-		$meta        = get_post_meta( $post_id );
-		$secure_meta = array();
-
-		foreach ( $meta as $key => $values ) {
-			// Always skip truly internal WordPress core meta.
-			if ( $this->is_internal_wp_meta_key( $key ) ) {
-				continue;
-			}
-
-			// Allow public meta (no underscore prefix) AND known SEO plugin meta.
-			if ( ! str_starts_with( $key, '_' ) || $this->is_seo_meta_key( $key ) ) {
-				// Use the raw key for SEO keys (they contain underscores that sanitize_key would strip).
-				$safe_key = sanitize_text_field( $key );
-
-				// Sanitize values — preserve HTML in SEO meta, re-serialize structured ACF data.
-				$secure_meta[ $safe_key ] = array_map( function( $value ) use ( $key ) {
-					// SEO meta may contain HTML (focus keyword lists, descriptions).
-					if ( $this->is_seo_meta_key( $key ) ) {
-						return wp_kses( $value, array( 'a' => array( 'href' => array(), 'title' => array() ), 'em' => array(), 'strong' => array() ) );
-					}
-					// Preserve serialized data (ACF repeaters, flexible content, link fields, etc.)
-					// Only serialize arrays — never serialize arbitrary objects.
-					if ( is_array( $value ) ) {
-						return serialize( $value );
-					}
-					// Use wp_kses_post() instead of sanitize_text_field() so WYSIWYG/HTML meta
-					// values (ACF textarea, wysiwyg fields) are preserved with their markup intact.
-					return wp_kses_post( $value );
-				}, $values );
-			}
-		}
-
-		return $secure_meta;
+		// Shared pipeline: raw DB values (no kses on export, which corrupted `&` and serialized data).
+		return PEIWM_Meta_Transfer::export_post_meta( $post_id );
 	}
 
 	/**
@@ -861,6 +844,7 @@ class PEIWM_Post_Handler {
 			'categories'    => isset( $post_data['categories'] ) && is_array( $post_data['categories'] ) ? $post_data['categories'] : array(),
 			'tags'          => isset( $post_data['tags'] ) && is_array( $post_data['tags'] ) ? $post_data['tags'] : array(),
 			'meta'          => isset( $post_data['meta'] ) && is_array( $post_data['meta'] ) ? $this->sanitize_meta_input( $post_data['meta'] ) : array(),
+			'rankmira'      => isset( $post_data['rankmira'] ) && is_array( $post_data['rankmira'] ) ? $post_data['rankmira'] : null, // Sanitized per key in PEIWM_Rankmira_Compat::import_post().
 			'featured_image' => isset( $post_data['featured_image'] ) ? $post_data['featured_image'] : null,
 			'content_images' => isset( $post_data['content_images'] ) && is_array( $post_data['content_images'] ) ? $post_data['content_images'] : array(),
 			'acf_fields'    => isset( $post_data['acf_fields'] ) && is_array( $post_data['acf_fields'] ) ? $post_data['acf_fields'] : array(),
@@ -874,67 +858,9 @@ class PEIWM_Post_Handler {
 	 * @param array $meta_data Meta data
 	 */
 	private function import_post_meta_secure( $post_id, $meta_data ) {
-		foreach ( $meta_data as $key => $values ) {
-			// Preserve original key for SEO meta (sanitize_key strips underscores/hyphens).
-			$safe_key = sanitize_text_field( $key );
-
-			if ( empty( $safe_key ) ) {
-				continue;
-			}
-
-			// Block internal WordPress core meta from being written.
-			if ( $this->is_internal_wp_meta_key( $safe_key ) ) {
-				continue;
-			}
-
-			// SPECIAL CASE: _wp_page_template must be allowed (validates & applies page template)
-			$is_page_template = ( $safe_key === '_wp_page_template' );
-
-			// Allow public keys (no leading underscore) AND known SEO plugin keys AND _wp_page_template.
-			if ( str_starts_with( $safe_key, '_' ) && ! $this->is_seo_meta_key( $safe_key ) && ! $is_page_template ) {
-				continue;
-			}
-
-			// Special handling for _wp_page_template: validate template exists before applying
-			if ( $is_page_template ) {
-				$template_value = is_array( $values ) ? reset( $values ) : $values;
-				$template_value = sanitize_text_field( $template_value );
-				
-				// Validate template file exists in active theme
-				if ( $template_value && $template_value !== 'default' ) {
-					$theme           = wp_get_theme();
-					$page_templates  = $theme->get_page_templates();
-					$template_exists = isset( $page_templates[ $template_value ] ) || file_exists( get_stylesheet_directory() . '/' . $template_value );
-					
-					if ( ! $template_exists ) {
-						// Template doesn't exist — fallback to default
-						$template_value = 'default';
-					}
-				}
-				
-				update_post_meta( $post_id, '_wp_page_template', $template_value );
-				continue; // Skip normal processing
-			}
-
-			delete_post_meta( $post_id, $safe_key );
-
-			foreach ( (array) $values as $value ) {
-				// Preserve HTML in SEO meta; handle serialized ACF data; sanitize plain text.
-				if ( $this->is_seo_meta_key( $safe_key ) ) {
-					if ( is_string( $value ) && ! is_serialized( $value ) ) {
-						$clean_value = wp_kses( $value, array( 'a' => array( 'href' => array(), 'title' => array() ), 'em' => array(), 'strong' => array() ) );
-						add_post_meta( $post_id, $safe_key, $clean_value );
-					}
-				} else {
-					// SECURITY FIX (CWE-502): Never call maybe_unserialize() on untrusted user input.
-					// Parse and sanitize meta values securely without instantiating any PHP classes or objects.
-					$clean_value = $this->sanitize_meta_value_secure( $value );
-					if ( null !== $clean_value ) {
-						add_post_meta( $post_id, $safe_key, $clean_value );
-					}
-				}
-			}
-		}
+		// Shared pipeline: CWE-502 safe parsing, plain text kept verbatim, backslashes preserved,
+		// array-valued SEO meta supported. Internal keys (incl. _wp_page_template) are never written.
+		PEIWM_Meta_Transfer::import_post_meta( $post_id, $meta_data );
 	}
 
 	/**
@@ -944,36 +870,7 @@ class PEIWM_Post_Handler {
 	 * @return array Sanitized meta array.
 	 */
 	private function sanitize_meta_input( $meta_data ) {
-		if ( ! is_array( $meta_data ) ) {
-			return array();
-		}
-
-		$sanitized = array();
-		foreach ( $meta_data as $key => $values ) {
-			if ( ! is_scalar( $key ) ) {
-				continue;
-			}
-
-			$clean_key = sanitize_text_field( (string) $key );
-			if ( empty( $clean_key ) ) {
-				continue;
-			}
-
-			$clean_values = array();
-			foreach ( (array) $values as $val ) {
-				// Block any serialized PHP objects immediately (O: or C: indicators)
-				if ( is_string( $val ) && preg_match( '/(^|[;{])[OC]:\+?[0-9]+:"/i', $val ) ) {
-					continue;
-				}
-				$clean_values[] = $val;
-			}
-
-			if ( ! empty( $clean_values ) ) {
-				$sanitized[ $clean_key ] = $clean_values;
-			}
-		}
-
-		return $sanitized;
+		return PEIWM_Meta_Transfer::sanitize_input( $meta_data );
 	}
 
 	/**
@@ -984,43 +881,7 @@ class PEIWM_Post_Handler {
 	 * @return mixed|null Sanitized scalar/array value, or null if blocked/invalid.
 	 */
 	private function sanitize_meta_value_secure( $value ) {
-		// If value is already an array (e.g. decoded from JSON)
-		if ( is_array( $value ) ) {
-			return $this->sanitize_meta_array_recursive( $value );
-		}
-
-		if ( ! is_string( $value ) ) {
-			return is_scalar( $value ) ? $value : null;
-		}
-
-		// Check if the string is serialized data
-		if ( is_serialized( $value ) ) {
-			// SECURITY FIX (CWE-502): Reject any serialized PHP objects immediately.
-			if ( preg_match( '/(^|[;{])[OC]:\+?[0-9]+:"/i', $value ) ) {
-				return null;
-			}
-
-			// Safely unserialize with allowed_classes disabled so NO objects can ever be instantiated
-			$unserialized = @unserialize( $value, array( 'allowed_classes' => false ) );
-
-			if ( false !== $unserialized || 'b:0;' === $value ) {
-				if ( is_array( $unserialized ) ) {
-					return $this->sanitize_meta_array_recursive( $unserialized );
-				}
-				if ( is_string( $unserialized ) ) {
-					return wp_kses_post( $unserialized );
-				}
-				if ( is_scalar( $unserialized ) ) {
-					return $unserialized;
-				}
-			}
-
-			// If it was serialized but could not be safely parsed or contained an object, reject it
-			return null;
-		}
-
-		// Standard string/HTML value (e.g. WYSIWYG/plain text ACF fields)
-		return wp_kses_post( $value );
+		return PEIWM_Meta_Transfer::sanitize_value( $value );
 	}
 
 	/**
@@ -1030,19 +891,7 @@ class PEIWM_Post_Handler {
 	 * @return array Sanitized array.
 	 */
 	private function sanitize_meta_array_recursive( array $array ) {
-		$clean = array();
-		foreach ( $array as $k => $v ) {
-			$clean_k = is_string( $k ) ? sanitize_text_field( $k ) : $k;
-
-			if ( is_array( $v ) ) {
-				$clean[ $clean_k ] = $this->sanitize_meta_array_recursive( $v );
-			} elseif ( is_string( $v ) ) {
-				$clean[ $clean_k ] = wp_kses_post( $v );
-			} elseif ( is_scalar( $v ) || is_null( $v ) ) {
-				$clean[ $clean_k ] = $v;
-			}
-		}
-		return $clean;
+		return PEIWM_Meta_Transfer::sanitize_value( $array );
 	}
 
 	/**
@@ -1282,6 +1131,7 @@ class PEIWM_Post_Handler {
 				'name' => sanitize_text_field( $category->name ),
 				'slug' => sanitize_title( $category->slug ),
 				'description' => sanitize_textarea_field( $category->description ),
+				'seo' => class_exists( 'PEIWM_Term_SEO_Compat' ) ? PEIWM_Term_SEO_Compat::export_term( $category->term_id, 'category' ) : null, // Category/tag archive SEO.
 			);
 		}
 
@@ -1305,6 +1155,7 @@ class PEIWM_Post_Handler {
 					'name' => sanitize_text_field( $tag->name ),
 					'slug' => sanitize_title( $tag->slug ),
 					'description' => sanitize_textarea_field( $tag->description ),
+					'seo' => class_exists( 'PEIWM_Term_SEO_Compat' ) ? PEIWM_Term_SEO_Compat::export_term( $tag->term_id, 'post_tag' ) : null, // Category/tag archive SEO.
 				);
 			}
 		}
@@ -2095,22 +1946,7 @@ class PEIWM_Post_Handler {
 	 * @return bool
 	 */
 	private function is_seo_meta_key( $key ) {
-		$seo_prefixes = array(
-			'_yoast_wpseo_',       // Yoast SEO
-			'_rank_math_',         // Rank Math (underscore variants)
-			'_aioseo_',            // All In One SEO
-			'_seopress_',          // SEOPress
-			'_genesis_',           // Genesis SEO
-			'_aioseop_',           // AIOSEO legacy
-		);
-
-		foreach ( $seo_prefixes as $prefix ) {
-			if ( str_starts_with( $key, $prefix ) ) {
-				return true;
-			}
-		}
-
-		return false;
+		return PEIWM_Meta_Transfer::is_seo_meta_key( $key );
 	}
 
 	/**
@@ -2120,31 +1956,7 @@ class PEIWM_Post_Handler {
 	 * @return bool
 	 */
 	private function is_internal_wp_meta_key( $key ) {
-		$blocked = array(
-			'_edit_lock',
-			'_edit_last',
-			'_wp_trash_meta_time',
-			'_wp_trash_meta_status',
-			'_wp_old_slug',
-			'_wp_old_date',
-			'_encloseme',
-			'_pingme',
-			'_thumbnail_id',        // handled separately via featured_image
-			'_wp_attached_file',
-			'_wp_attachment_metadata',
-			'_wp_page_template',
-		);
-
-		if ( in_array( $key, $blocked, true ) ) {
-			return true;
-		}
-
-		// Block internal transient-style and cache keys
-		if ( str_starts_with( $key, '_transient_' ) || str_starts_with( $key, '_site_transient_' ) ) {
-			return true;
-		}
-
-		return false;
+		return PEIWM_Meta_Transfer::is_internal_meta_key( $key );
 	}
 
 	/**

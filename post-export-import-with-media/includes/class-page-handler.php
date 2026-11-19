@@ -158,6 +158,7 @@ class PEIWM_Page_Handler {
 			'post_parent'    => absint( $page->post_parent ),
 			'page_template'  => get_page_template_slug( $page->ID ) ?: 'default',
 			'meta'           => $this->get_page_meta_secure( $page->ID ),
+			'rankmira'       => class_exists( 'PEIWM_Rankmira_Compat' ) ? PEIWM_Rankmira_Compat::export_post( $page->ID ) : null,
 			'featured_image' => $this->get_featured_image_secure( $page->ID ),
 			'content_images' => $this->get_content_images_secure( $page->post_content ),
 			'source_url'     => home_url(),
@@ -256,7 +257,7 @@ class PEIWM_Page_Handler {
 			$required_fields = array( 'post_title', 'post_type' );
 			foreach ( $required_fields as $field ) {
 				if ( ! isset( $page_data[ $field ] ) ) {
-					error_log( 'PEIWM Security: Missing required field in page import: ' . $field );
+					// error_log( 'PEIWM Security: Missing required field in page import: ' . $field );
 					throw new Exception( sprintf( esc_html__( 'Invalid page data: missing required field', 'post-export-import-with-media' ) ) );
 				}
 			}
@@ -443,6 +444,11 @@ class PEIWM_Page_Handler {
 				wp_reset_postdata();
 			}
 
+			// Restore Rankmira SEO data + score LAST (Rankmira re-scores on save_post).
+			if ( ! empty( $sanitized_page_data['rankmira'] ) && class_exists( 'PEIWM_Rankmira_Compat' ) ) {
+				PEIWM_Rankmira_Compat::import_post( $page_id, $sanitized_page_data['rankmira'], $sanitized_page_data['source_url'] );
+			}
+
 			// Get detailed import results
 			$import_results = $this->get_import_results();
 			
@@ -545,6 +551,9 @@ class PEIWM_Page_Handler {
 	 * @return array Page meta
 	 */
 	private function get_page_meta_secure( $page_id ) {
+		if ( class_exists( 'PEIWM_Meta_Transfer' ) ) {
+			return PEIWM_Meta_Transfer::export_post_meta( $page_id );
+		}
 		$meta        = get_post_meta( $page_id );
 		$secure_meta = array();
 
@@ -684,6 +693,7 @@ class PEIWM_Page_Handler {
 			'post_parent'   => isset( $page_data['post_parent'] ) ? absint( $page_data['post_parent'] ) : 0,
 			'page_template' => isset( $page_data['page_template'] ) ? sanitize_file_name( $page_data['page_template'] ) : '',
 			'meta'          => isset( $page_data['meta'] ) && is_array( $page_data['meta'] ) ? $this->sanitize_meta_input( $page_data['meta'] ) : array(),
+			'rankmira'      => isset( $page_data['rankmira'] ) && is_array( $page_data['rankmira'] ) ? $page_data['rankmira'] : null, // Sanitized per key in PEIWM_Rankmira_Compat::import_post().
 			'featured_image' => isset( $page_data['featured_image'] ) ? $page_data['featured_image'] : null,
 			'content_images' => isset( $page_data['content_images'] ) && is_array( $page_data['content_images'] ) ? $page_data['content_images'] : array(),
 			'wpml_data'     => isset( $page_data['wpml_data'] ) && is_array( $page_data['wpml_data'] ) ? $page_data['wpml_data'] : null,
@@ -904,6 +914,10 @@ class PEIWM_Page_Handler {
 	 * @param array $meta_data Meta data
 	 */
 	private function import_page_meta_secure( $page_id, $meta_data ) {
+		if ( class_exists( 'PEIWM_Meta_Transfer' ) ) {
+			PEIWM_Meta_Transfer::import_post_meta( $page_id, $meta_data );
+			return;
+		}
 		foreach ( $meta_data as $key => $values ) {
 			$safe_key = sanitize_key( $key );
 
@@ -931,6 +945,9 @@ class PEIWM_Page_Handler {
 	 * @return array Sanitized meta array.
 	 */
 	private function sanitize_meta_input( $meta_data ) {
+		if ( class_exists( 'PEIWM_Meta_Transfer' ) ) {
+			return PEIWM_Meta_Transfer::sanitize_input( $meta_data );
+		}
 		if ( ! is_array( $meta_data ) ) {
 			return array();
 		}

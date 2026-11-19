@@ -229,7 +229,21 @@ class PEIWM_Main {
 			require_once $pro_path . 'class-ajax-handler-pro.php';
 		}
 
-		// Post handler 
+		// Shared meta export/import pipeline (free + pro post/page handlers and batch processors)
+		$this->safe_require( PEIWM_PLUGIN_PATH . 'includes/class-meta-transfer.php' );
+
+		// Encryption of exported password hashes (one-time key file)
+		$this->safe_require( PEIWM_PLUGIN_PATH . 'includes/class-password-crypto.php' );
+
+		// Post Tools pro feature UI (free shows a locked demo, pro is live)
+		$this->safe_require( PEIWM_PLUGIN_PATH . 'includes/class-post-tools-plus-ui.php' );
+
+		// Rankmira SEO compatibility (shared by free + pro post/page/CPT/MCP export & import)
+		$this->safe_require( PEIWM_PLUGIN_PATH . 'includes/class-rankmira-compat.php' );
+		// Category / tag / taxonomy SEO (Rankmira, Rank Math, Yoast, SEOPress, AIOSEO, The SEO Framework)
+		$this->safe_require( PEIWM_PLUGIN_PATH . 'includes/class-term-seo-compat.php' );
+
+		// Post handler
 		require_once PEIWM_PLUGIN_PATH . 'includes/class-post-handler.php';
 		if ( $has_pro && file_exists( $pro_path . 'class-post-handler-pro.php' ) ) {
 			require_once $pro_path . 'class-post-handler-pro.php';
@@ -324,9 +338,18 @@ class PEIWM_Main {
 		// Post diff handler
 		require_once PEIWM_PLUGIN_PATH . 'includes/class-post-diff-handler.php';
 
-		// SEO analysis handler 
+		// SEO analysis handler
 		if ( $has_pro && file_exists( $pro_path . 'class-seo-analysis-handler-pro.php' ) ) {
 			require_once $pro_path . 'class-seo-analysis-handler-pro.php';
+		}
+
+		// Post Tools pro features: Undo, AI connection, AI media/SEO, SEO tools, broken links, maintenance
+		if ( $has_pro ) {
+			foreach ( array( 'class-undo-pro.php', 'class-ai-pro.php', 'class-ai-features-pro.php', 'class-seo-tools-pro.php', 'class-broken-links-pro.php', 'class-maintenance-tools-pro.php' ) as $pro_file ) {
+				if ( file_exists( $pro_path . $pro_file ) ) {
+					require_once $pro_path . $pro_file;
+				}
+			}
 		}
 	}
 
@@ -494,6 +517,15 @@ class PEIWM_Main {
 		// Initialize SEO analysis handler (Pro)
 		if ( $is_pro && class_exists( 'PEIWM_SEO_Analysis_Handler_Pro' ) ) {
 			PEIWM_SEO_Analysis_Handler_Pro::get_instance();
+		}
+
+		// Post Tools pro features (endpoints exist only when Pro is active)
+		if ( $is_pro ) {
+			foreach ( array( 'PEIWM_Undo_Pro', 'PEIWM_AI_Pro', 'PEIWM_AI_Features_Pro', 'PEIWM_SEO_Tools_Pro', 'PEIWM_Broken_Links_Pro', 'PEIWM_Maintenance_Tools_Pro' ) as $pro_class ) {
+				if ( class_exists( $pro_class ) ) {
+					$pro_class::get_instance();
+				}
+			}
 		}
 
 		// Initialize recommendations

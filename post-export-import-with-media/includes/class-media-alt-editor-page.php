@@ -76,6 +76,8 @@ class PEIWM_Media_Alt_Editor_Page {
                 </div>
             </section>
 
+            <?php if ( class_exists( 'PEIWM_Post_Tools_Plus_UI' ) ) { PEIWM_Post_Tools_Plus_UI::media_ai_toolbar( false ); } ?>
+
             <!-- PRO Upgrade Overlay -->
             <div class="peiwm-locked-section" style="position: relative; border-radius: 8px;">
                 <button type="button" class="peiwm-pro-upgrade-overlay peiwm-open-premium-modal">

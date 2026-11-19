@@ -80,7 +80,7 @@ class PEIWM_Media_Audit_Page {
 			</section>
 
 			<!-- Progress Box (Shown during scan) -->
-			<div id="peiwm-audit-progress-card" class="peiwm-section" style="background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 24px; margin-bottom: 24px; <?php echo $active_scan ? '' : 'display: none;'; ?>">
+			<div id="peiwm-audit-progress-card" class="peiwm-section" data-scan-id="<?php echo esc_attr( $active_scan ? (int) $active_scan->id : 0 ); ?>" style="background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 24px; margin-bottom: 24px; <?php echo $active_scan ? '' : 'display: none;'; ?>">
 				<h3 style="margin-top: 0; font-size: 16px; color: #111827;"><?php echo esc_html__( 'Scanning Media Library...', 'post-export-import-with-media' ); ?></h3>
 				<div style="background: #e5e7eb; border-radius: 10px; height: 12px; overflow: hidden; margin-bottom: 12px;">
 					<div id="peiwm-audit-bar" style="background: #7c3aed; height: 100%; width: 0%; transition: width 0.3s ease;"></div>

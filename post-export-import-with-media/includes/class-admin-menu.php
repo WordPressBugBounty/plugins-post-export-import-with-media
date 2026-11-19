@@ -281,8 +281,8 @@ class PEIWM_Admin_Menu {
 	public function add_recommendations_menu() {
 		add_submenu_page(
 			'peiwm-secure',
-			esc_html__( 'Plugin Recommendations', 'post-export-import-with-media' ),
-			esc_html__( 'Recommendations', 'post-export-import-with-media' ),
+			esc_html__( 'More Tools', 'post-export-import-with-media' ),
+			esc_html__( 'More Tools', 'post-export-import-with-media' ),
 			'manage_options',
 			'peiwm-recommendations',
 			array( $this, 'recommendations_page' )
@@ -717,6 +717,24 @@ class PEIWM_Admin_Menu {
 					'mail_not_configured' => esc_html__( 'Mail not configured — emails skipped', 'post-export-import-with-media' ),
 					'show_details'        => esc_html__( 'Show details', 'post-export-import-with-media' ),
 					'hide_details'        => esc_html__( 'Hide details', 'post-export-import-with-media' ),
+					'download_key'        => esc_html__( 'Download password key (.txt)', 'post-export-import-with-media' ),
+					'key_downloaded'      => esc_html__( 'Password hashes are encrypted. Your one-time password key file was downloaded — keep it separate from the JSON. You need it on import to keep users\' current passwords.', 'post-export-import-with-media' ),
+					'key_invalid'         => esc_html__( 'The selected password key file is not valid. Please choose the .txt key file created with the export.', 'post-export-import-with-media' ),
+					'summary_pw_restored' => esc_html__( 'Passwords kept (decrypted with key file)', 'post-export-import-with-media' ),
+					'summary_pw_legacy'   => esc_html__( 'Passwords kept (older unencrypted export)', 'post-export-import-with-media' ),
+					'summary_pw_missing'  => esc_html__( 'Encrypted passwords not restored — key file not uploaded', 'post-export-import-with-media' ),
+					'summary_pw_bad'      => esc_html__( 'Encrypted passwords not restored — key file does not match this export', 'post-export-import-with-media' ),
+					'summary_pw_fallback' => esc_html__( 'These users got the "Default password for imported users" from Post Tools (if set) or a new secure random password.', 'post-export-import-with-media' ),
+					'summary_pw_admin'    => esc_html__( 'Password set to the default password you entered', 'post-export-import-with-media' ),
+					'summary_pw_admin_random' => esc_html__( 'New secure random password (default password left blank)', 'post-export-import-with-media' ),
+					'summary_pw_site_default' => esc_html__( 'Password set to Post Tools "Default password for imported users"', 'post-export-import-with-media' ),
+					'summary_pw_settings' => esc_html__( 'Set "Default password for imported users"', 'post-export-import-with-media' ),
+					'json_missing'        => esc_html__( 'Now add the users JSON file', 'post-export-import-with-media' ),
+					'key_ready'           => esc_html__( 'password key added, users keep their passwords', 'post-export-import-with-media' ),
+					'key_none'            => esc_html__( 'No password key — optional. Drop the .txt key file here to keep users\' passwords.', 'post-export-import-with-media' ),
+					'remove_key'          => esc_html__( 'remove', 'post-export-import-with-media' ),
+					'drop_ready'          => esc_html__( 'Ready to import', 'post-export-import-with-media' ),
+					'unsupported_file'    => esc_html__( 'Only the users .json file and the password key .txt file are accepted. Ignored:', 'post-export-import-with-media' ),
 				),
 			) );
 		}
@@ -1161,6 +1179,44 @@ class PEIWM_Admin_Menu {
 								<?php endif; ?>
 							</div>
 
+							<!-- Author passwords (encrypted) — PRO, opt-in -->
+							<?php $pw_crypto_ok = class_exists( 'PEIWM_Password_Crypto' ) && PEIWM_Password_Crypto::is_available(); ?>
+							<div class="peiwm-inline-row <?php echo ! $is_pro_exp ? 'peiwm-pro-inline-row is-locked peiwm-locked-section peiwm-open-premium-modal' : ''; ?>">
+								<label class="peiwm-checkbox-label">
+									<input type="checkbox" id="peiwm-export-author-passwords" <?php echo ( ! $is_pro_exp || ! $pw_crypto_ok ) ? 'disabled' : ''; ?>>
+									<span class="peiwm-checkbox-text">
+										<strong>
+											<?php echo esc_html__( 'Include author passwords (encrypted)', 'post-export-import-with-media' ); ?>
+											<?php if ( ! $is_pro_exp ) : ?>
+												<span class="peiwm-pro-inline-badge">🔒 <?php echo esc_html__( 'PRO', 'post-export-import-with-media' ); ?></span>
+											<?php endif; ?>
+										</strong>
+										<span class="peiwm-checkbox-description">
+											<?php
+											echo $pw_crypto_ok
+												? esc_html__( 'When "Automatically create the missing user" is used on import, authors keep their current password. A one-time key file (.txt) is downloaded with the export and is needed on import.', 'post-export-import-with-media' )
+												: esc_html__( 'Not available: the PHP OpenSSL extension (AES-256-GCM) is required to encrypt passwords.', 'post-export-import-with-media' );
+											?>
+										</span>
+									</span>
+								</label>
+							</div>
+							<?php if ( $is_pro_exp && $pw_crypto_ok ) : ?>
+							<div id="peiwm-author-password-warning" style="display: none; margin: -4px 0 12px 24px; padding: 10px; background: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">
+								<p style="margin: 0; color: #856404; font-size: 13px;">
+									<strong>⚠️ <?php echo esc_html__( 'Security Warning:', 'post-export-import-with-media' ); ?></strong>
+									<?php echo esc_html__( 'Exporting password hashes allows authors to login on the destination site with their current passwords.', 'post-export-import-with-media' ); ?>
+								</p>
+								<p style="margin: 6px 0 0; color: #856404; font-size: 13px;">
+									<strong>🔐 <?php echo esc_html__( 'Encrypted:', 'post-export-import-with-media' ); ?></strong>
+									<?php echo esc_html__( 'The hashes are encrypted with a one-time key that is downloaded as a separate .txt key file. The JSON alone cannot be used to recover them.', 'post-export-import-with-media' ); ?>
+								</p>
+								<p style="margin: 6px 0 0; color: #856404; font-size: 13px;">
+									<?php echo esc_html__( 'Still, keep the key file separate from the JSON (never share them together), and delete both files once the import is done.', 'post-export-import-with-media' ); ?>
+								</p>
+							</div>
+							<?php endif; ?>
+
 						</div><!-- /.peiwm-advanced-panel -->
 
 						<!-- Selective Export Panel for Posts -->
@@ -1451,6 +1507,23 @@ class PEIWM_Admin_Menu {
 											<input type="radio" name="peiwm_author_fallback" value="create_user" <?php echo ! $is_pro ? 'disabled' : ''; ?>>
 											<span class="peiwm-checkbox-text"><?php echo esc_html__( 'Automatically create the missing user if not exist.', 'post-export-import-with-media' ); ?></span>
 										</label>
+										<?php if ( $is_pro ) : ?>
+										<div id="peiwm-posts-password-key-wrap" style="margin: 6px 0 0 24px;">
+											<label for="peiwm-posts-password-key" style="display:block; font-size: 0.85rem; font-weight: 600;">
+												<?php echo esc_html__( 'Password key file (.txt) — optional', 'post-export-import-with-media' ); ?>
+											</label>
+											<input type="file" id="peiwm-posts-password-key" accept=".txt,text/plain" style="margin-top: 4px;">
+											<p class="description" style="margin: 4px 0 0;">
+												<?php
+												printf(
+													/* translators: %s: link to Post Tools settings */
+													esc_html__( 'If the export included encrypted author passwords, upload its key file so created authors keep their current password. Without it they get the %s (or a secure random password if that is blank). Older exports without encryption need no key.', 'post-export-import-with-media' ),
+													'<a href="' . esc_url( admin_url( 'admin.php?page=peiwm-post-tools' ) ) . '" target="_blank">' . esc_html__( 'Default password for imported users', 'post-export-import-with-media' ) . ' ↗</a>'
+												);
+												?>
+											</p>
+										</div>
+										<?php endif; ?>
 									</div>
 								</div>
 								<?php if ( ! $is_pro ) : ?>
@@ -2903,18 +2976,94 @@ class PEIWM_Admin_Menu {
 		}
 
 		?>
-		<div class="wrap peiwm-recommendations-wrap">
-			<div class="peiwm-recommendations-header">
-				<h1>🚀 Recommended Plugins</h1>
-				<h2>Add Some (Mostly Free) Freemius Plugins to Your Toolkit</h2>
-				<p class="subtitle">
-					<?php echo esc_html__( 'Discover powerful plugins to enhance your WordPress experience and boost your site\'s functionality', 'post-export-import-with-media' ); ?>
-				</p>
+		<div class="wrap peiwm-eco">
+			<h1 class="screen-reader-text"><?php esc_html_e( 'More Tools', 'post-export-import-with-media' ); ?></h1>
+			<hr class="wp-header-end">
+
+			<!-- HERO -->
+			<section class="peiwm-eco-hero">
+				<div class="peiwm-eco-hero__bg" aria-hidden="true">
+					<span class="peiwm-eco-blob peiwm-eco-blob--1"></span>
+					<span class="peiwm-eco-blob peiwm-eco-blob--2"></span>
+					<span class="peiwm-eco-blob peiwm-eco-blob--3"></span>
+					<span class="peiwm-eco-grid-lines"></span>
+				</div>
+
+				<div class="peiwm-eco-hero__copy">
+					<span class="peiwm-eco-eyebrow">
+						<span class="peiwm-eco-eyebrow__dot"></span>
+						<?php esc_html_e( 'One team · One ecosystem', 'post-export-import-with-media' ); ?>
+					</span>
+					<h2 class="peiwm-eco-hero__title">
+						<?php esc_html_e( 'Eight plugins.', 'post-export-import-with-media' ); ?>
+						<span class="peiwm-eco-gradient-text"><?php esc_html_e( 'One seamless WordPress stack.', 'post-export-import-with-media' ); ?></span>
+					</h2>
+					<p class="peiwm-eco-hero__sub">
+						<?php esc_html_e( "You're already using Post Export Import with Media. Meet its seven sister plugins, built by the same team for SEO, AI content, security, forms, live chat and WooCommerce. Every one is free to start.", 'post-export-import-with-media' ); ?>
+					</p>
+
+					<div class="peiwm-eco-stats">
+						<div class="peiwm-eco-stat">
+							<strong>8</strong>
+							<span><?php esc_html_e( 'Plugins', 'post-export-import-with-media' ); ?></span>
+						</div>
+						<div class="peiwm-eco-stat">
+							<strong>7</strong>
+							<span><?php esc_html_e( 'To discover', 'post-export-import-with-media' ); ?></span>
+						</div>
+						<div class="peiwm-eco-stat">
+							<strong>100%</strong>
+							<span><?php esc_html_e( 'Free to start', 'post-export-import-with-media' ); ?></span>
+						</div>
+					</div>
+				</div>
+
+				<div class="peiwm-eco-orbit" aria-hidden="true">
+					<span class="peiwm-eco-orbit__ring peiwm-eco-orbit__ring--outer"></span>
+					<span class="peiwm-eco-orbit__ring peiwm-eco-orbit__ring--inner"></span>
+					<div class="peiwm-eco-orbit__core"><span class="peiwm-eco-orbit__pulse"></span></div>
+					<div class="peiwm-eco-orbit__track"></div>
+				</div>
+			</section>
+
+			<!-- TOOLBAR -->
+			<div class="peiwm-eco-toolbar">
+				<div class="peiwm-eco-filters" role="tablist" aria-label="<?php esc_attr_e( 'Filter plugins by category', 'post-export-import-with-media' ); ?>">
+					<button type="button" class="peiwm-eco-filter is-active" data-filter="all" role="tab" aria-selected="true">
+						<?php esc_html_e( 'All', 'post-export-import-with-media' ); ?> <span class="peiwm-eco-filter__count">8</span>
+					</button>
+					<?php
+					$peiwm_eco_counts = array_count_values( wp_list_pluck( Recommendations::get_plugins_data(), 'category' ) );
+					foreach ( Recommendations::get_categories() as $peiwm_cat_key => $peiwm_cat_label ) :
+						?>
+						<button type="button" class="peiwm-eco-filter" data-filter="<?php echo esc_attr( $peiwm_cat_key ); ?>" role="tab" aria-selected="false">
+							<?php echo esc_html( $peiwm_cat_label ); ?>
+							<span class="peiwm-eco-filter__count"><?php echo isset( $peiwm_eco_counts[ $peiwm_cat_key ] ) ? (int) $peiwm_eco_counts[ $peiwm_cat_key ] : 0; ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+
+				<div class="peiwm-eco-progress" hidden>
+					<div class="peiwm-eco-progress__label">
+						<?php esc_html_e( 'Your stack', 'post-export-import-with-media' ); ?>
+						<strong><span class="peiwm-eco-progress__n">1</span> / 8</strong>
+					</div>
+					<div class="peiwm-eco-progress__bar"><span></span></div>
+				</div>
 			</div>
 
-			<div class="peiwm-recommendations-content">
-				<div id="peiwm-recommendations-container">
-					<!-- Content will be loaded via AJAX -->
+			<!-- GRID (#plugin-filter lets core wp.updates install in place) -->
+			<div id="plugin-filter" class="peiwm-eco-grid-wrap">
+				<div id="peiwm-recommendations-container" class="peiwm-eco-grid" aria-live="polite">
+					<?php for ( $peiwm_i = 0; $peiwm_i < 9; $peiwm_i++ ) : ?>
+						<div class="peiwm-eco-skeleton" aria-hidden="true">
+							<span class="sk sk-icon"></span>
+							<span class="sk sk-title"></span>
+							<span class="sk sk-line"></span>
+							<span class="sk sk-line short"></span>
+							<span class="sk sk-btn"></span>
+						</div>
+					<?php endfor; ?>
 				</div>
 			</div>
 		</div>
@@ -3053,7 +3202,14 @@ class PEIWM_Admin_Menu {
 							<div id="peiwm-password-warning" style="display: none; margin: -4px 0 12px 24px; padding: 10px; background: #fff3cd; border-left: 4px solid #ffc107; border-radius: 4px;">
 								<p style="margin: 0; color: #856404; font-size: 13px;">
 									<strong>⚠️ <?php echo esc_html__( 'Security Warning:', 'post-export-import-with-media' ); ?></strong>
-									<?php echo esc_html__( 'Exporting password hashes allows users to login on the destination site with their current passwords. Only enable this if you trust the destination site and will secure the export file. If the export file is compromised, all user passwords are at risk of offline brute force attacks.', 'post-export-import-with-media' ); ?>
+									<?php echo esc_html__( 'Exporting password hashes allows users to login on the destination site with their current passwords.', 'post-export-import-with-media' ); ?>
+								</p>
+								<p style="margin: 6px 0 0; color: #856404; font-size: 13px;">
+									<strong>🔐 <?php echo esc_html__( 'Encrypted:', 'post-export-import-with-media' ); ?></strong>
+									<?php echo esc_html__( 'The hashes are encrypted with a one-time key that is downloaded as a separate .txt key file. The JSON alone cannot be used to recover them — upload the key file together with the JSON when importing to keep the same passwords.', 'post-export-import-with-media' ); ?>
+								</p>
+								<p style="margin: 6px 0 0; color: #856404; font-size: 13px;">
+									<?php echo esc_html__( 'Still, keep the key file separate from the JSON (never share them together), and delete both files once the import is done.', 'post-export-import-with-media' ); ?>
 								</p>
 							</div>
 							<?php endif; ?>
@@ -3166,14 +3322,14 @@ class PEIWM_Admin_Menu {
 					</div>
 					
 					<div class="button-container">
-						<input type="file" id="peiwm-users-file" accept=".json" style="display: none;">
+						<input type="file" id="peiwm-users-file" accept=".json,.txt,application/json,text/plain" multiple style="display: none;">
 						<div class="drop-zone" id="peiwm-users-select-file">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 								<path d="M12 3v12M7 8l5-5 5 5" />
 								<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
 							</svg>
-							<b><?php echo esc_html__( 'Drop your JSON file here', 'post-export-import-with-media' ); ?></b>
-							<span><?php echo esc_html__( 'or click to browse', 'post-export-import-with-media' ); ?></span>
+							<b><?php echo esc_html__( 'Drop your users JSON file here', 'post-export-import-with-media' ); ?></b>
+							<span><?php echo esc_html__( 'or click to browse — add the password key .txt too (select both files, or drop it after the JSON) to keep users\' passwords', 'post-export-import-with-media' ); ?></span>
 						</div>
 						<button type="button" id="peiwm-import-users" class="btn btn-primary btn-block" style="display: none;">
 							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8l-5-5-5 5M12 3v12"/></svg>
@@ -3215,13 +3371,15 @@ class PEIWM_Admin_Menu {
 								<?php endif; ?>
 							</div>
 
-							<div id="peiwm-users-password-wrap <?php echo ! $ue_is_pro ? ' is-locked peiwm-locked-section peiwm-open-premium-modal' : ''; ?>" style="display: none; margin: -4px 0 6px 24px;">
+							<div id="peiwm-users-password-wrap" class="<?php echo ! $ue_is_pro ? 'is-locked peiwm-locked-section peiwm-open-premium-modal' : ''; ?>" style="display: none; margin: -4px 0 6px 24px;">
 								<input type="text"
 									id="peiwm-users-default-password"
 									class="regular-text"
 									placeholder="<?php echo esc_attr__( 'Enter default password', 'post-export-import-with-media' ); ?>">
 								<p class="description">
 									<?php echo esc_html__( 'Leave blank to auto-generate a secure password per user.', 'post-export-import-with-media' ); ?>
+									<br>
+									<?php echo esc_html__( 'While this is ticked it has the highest priority: it is used for every imported user, even if a password key file is uploaded. Untick it to keep users\' original passwords with the key file.', 'post-export-import-with-media' ); ?>
 								</p>
 							</div>
 
@@ -3299,6 +3457,7 @@ class PEIWM_Admin_Menu {
 			border-radius: 8px;
 			padding: 1.25rem 1.5rem;
 			max-width: 480px;
+			margin: auto;
 		}
 		.peiwm-users-summary-card h4 {
 			margin: 0 0 0.75rem;
@@ -3987,15 +4146,6 @@ class PEIWM_Admin_Menu {
 					</svg>
 					<?php echo esc_html__( 'Internal Links', 'post-export-import-with-media' ); ?>
 				</button>
-				<button type="button" class="peiwm-pt-tab-btn" data-tab="find-replace">
-					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-						<circle cx="11" cy="11" r="8" />
-						<line x1="21" y1="21" x2="16.65" y2="16.65" />
-						<path d="M11 8v6M8 11h6" />
-					</svg>
-					<?php echo esc_html__( 'Find & Replace', 'post-export-import-with-media' ); ?>
-					<?php if ( ! $is_pro ) : ?><span class="peiwm-pro-lock"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><?php echo esc_html__( 'PRO', 'post-export-import-with-media' ); ?></span><?php endif; ?>
-				</button>
 				<button type="button" class="peiwm-pt-tab-btn" data-tab="post-compare">
 					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 						<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" />
@@ -4014,30 +4164,12 @@ class PEIWM_Admin_Menu {
 					</svg>
 					<?php echo esc_html__( 'Health & Cleanup', 'post-export-import-with-media' ); ?>
 				</button>
-				<button type="button" class="peiwm-pt-tab-btn" data-tab="missing-media">
-					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-						<rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-						<circle cx="8.5" cy="8.5" r="1.5" />
-						<polyline points="21 15 16 10 5 21" />
-					</svg>
-					<?php echo esc_html__( 'Missing Media', 'post-export-import-with-media' ); ?>
-					<?php if ( ! $is_pro ) : ?><span class="peiwm-pro-lock"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><?php echo esc_html__( 'PRO', 'post-export-import-with-media' ); ?></span><?php endif; ?>
-				</button>
 				<button type="button" class="peiwm-pt-tab-btn" data-tab="duplicate-detector">
 					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 						<rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
 						<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
 					</svg>
 					<?php echo esc_html__( 'Duplicates', 'post-export-import-with-media' ); ?>
-				</button>
-				<button type="button" class="peiwm-pt-tab-btn" data-tab="orphaned-posts">
-					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-						<path d="m18.84 12.25 1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-						<path d="m5.16 11.75-1.72 1.71a5 5 0 0 0 7.07 7.07l1.72-1.71" />
-						<line x1="2" y1="2" x2="22" y2="22" />
-					</svg>
-					<?php echo esc_html__( 'Orphaned Posts', 'post-export-import-with-media' ); ?>
-					<?php if ( ! $is_pro ) : ?><span class="peiwm-pro-lock"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><?php echo esc_html__( 'PRO', 'post-export-import-with-media' ); ?></span><?php endif; ?>
 				</button>
 				<button type="button" class="peiwm-pt-tab-btn" data-tab="post-diff">
 					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -4048,6 +4180,41 @@ class PEIWM_Admin_Menu {
 					</svg>
 					<?php echo esc_html__( 'Post Diff', 'post-export-import-with-media' ); ?>
 				</button>
+				<button type="button" class="peiwm-pt-tab-btn" data-tab="toolkit">
+					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+						<circle cx="12" cy="12" r="3"/>
+					</svg>
+					<?php echo esc_html__( 'Toolkit Settings', 'post-export-import-with-media' ); ?>
+				</button>
+				<!-- PRO tabs -->
+				<button type="button" class="peiwm-pt-tab-btn" data-tab="missing-media">
+					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+						<circle cx="8.5" cy="8.5" r="1.5" />
+						<polyline points="21 15 16 10 5 21" />
+					</svg>
+					<?php echo esc_html__( 'Missing Media', 'post-export-import-with-media' ); ?>
+					<?php if ( ! $is_pro ) : ?><span class="peiwm-pro-lock"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><?php echo esc_html__( 'PRO', 'post-export-import-with-media' ); ?></span><?php endif; ?>
+				</button>
+				<button type="button" class="peiwm-pt-tab-btn" data-tab="find-replace">
+					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<circle cx="11" cy="11" r="8" />
+						<line x1="21" y1="21" x2="16.65" y2="16.65" />
+						<path d="M11 8v6M8 11h6" />
+					</svg>
+					<?php echo esc_html__( 'Find & Replace', 'post-export-import-with-media' ); ?>
+					<?php if ( ! $is_pro ) : ?><span class="peiwm-pro-lock"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><?php echo esc_html__( 'PRO', 'post-export-import-with-media' ); ?></span><?php endif; ?>
+				</button>
+				<button type="button" class="peiwm-pt-tab-btn" data-tab="orphaned-posts">
+					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="m18.84 12.25 1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+						<path d="m5.16 11.75-1.72 1.71a5 5 0 0 0 7.07 7.07l1.72-1.71" />
+						<line x1="2" y1="2" x2="22" y2="22" />
+					</svg>
+					<?php echo esc_html__( 'Orphaned Posts', 'post-export-import-with-media' ); ?>
+					<?php if ( ! $is_pro ) : ?><span class="peiwm-pro-lock"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><?php echo esc_html__( 'PRO', 'post-export-import-with-media' ); ?></span><?php endif; ?>
+				</button>
 				<button type="button" class="peiwm-pt-tab-btn" data-tab="seo-analysis">
 					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 						<path d="M3 3v18h18" />
@@ -4056,13 +4223,7 @@ class PEIWM_Admin_Menu {
 					<?php echo esc_html__( 'Post SEO Analysis', 'post-export-import-with-media' ); ?>
 					<?php if ( ! $is_pro ) : ?><span class="peiwm-pro-lock"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-right: 2px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><?php echo esc_html__( 'PRO', 'post-export-import-with-media' ); ?></span><?php endif; ?>
 				</button>
-				<button type="button" class="peiwm-pt-tab-btn" data-tab="toolkit">
-					<svg class="peiwm-pt-tab-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-						<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
-						<circle cx="12" cy="12" r="3"/>
-					</svg>
-					<?php echo esc_html__( 'Toolkit Settings', 'post-export-import-with-media' ); ?>
-				</button>
+				<?php PEIWM_Post_Tools_Plus_UI::tab_buttons( $is_pro ); ?>
 			</div>
 
 			<!-- TAB 1: INTERNAL LINKS -->
@@ -4224,6 +4385,7 @@ class PEIWM_Admin_Menu {
 						</div>
 					</div>
 				</div>
+				<?php PEIWM_Post_Tools_Plus_UI::render( 'broken-links', $is_pro ); ?>
 			</div>
 
 			<!-- TAB 2: FIND & REPLACE -->
@@ -4400,6 +4562,7 @@ class PEIWM_Admin_Menu {
 						</div>
 					</div>
 				</div>
+				<?php PEIWM_Post_Tools_Plus_UI::render( 'fr-plus', $is_pro ); ?>
 			</div>
 
 			<!-- TAB 3: COMPARE POSTS -->
@@ -4541,6 +4704,8 @@ class PEIWM_Admin_Menu {
 									</div>
 								</div>
 							</div>
+
+							<?php PEIWM_Post_Tools_Plus_UI::compare_seo_block( $is_pro ); ?>
 
 						</div>
 					</div>
@@ -4741,6 +4906,7 @@ class PEIWM_Admin_Menu {
 						</div>
 					</div>
 				</div>
+				<?php PEIWM_Post_Tools_Plus_UI::render( 'db-cleanup', $is_pro ); ?>
 			</div>
 
 			<!-- TAB 5: MISSING MEDIA (PRO) -->
@@ -4838,6 +5004,7 @@ class PEIWM_Admin_Menu {
 						</div>
 					</div>
 				</div>
+				<?php PEIWM_Post_Tools_Plus_UI::render( 'auto-featured', $is_pro ); ?>
 			</div>
 
 			<!-- TAB 6: DUPLICATES -->
@@ -4949,6 +5116,7 @@ class PEIWM_Admin_Menu {
 						</div>
 					</div>
 				</div>
+				<?php PEIWM_Post_Tools_Plus_UI::render( 'dup-winner', $is_pro ); ?>
 			</div>
 
 			<!-- TAB 7: ORPHANED POSTS (PRO) -->
@@ -5328,6 +5496,7 @@ class PEIWM_Admin_Menu {
 									</label>
 									<select id="peiwm-seo-source-filter" style="padding: 6px 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; background: #fff;">
 										<option value="all"><?php echo esc_html__( 'All Sources', 'post-export-import-with-media' ); ?></option>
+										<option value="Rankmira">Rankmira</option>
 										<option value="Rank Math">Rank Math</option>
 										<option value="Yoast SEO">Yoast SEO</option>
 										<option value="All in One SEO">AIOSEO</option>
@@ -5626,7 +5795,12 @@ class PEIWM_Admin_Menu {
 
 					</div>
 				</div>
+				<?php PEIWM_Post_Tools_Plus_UI::render( 'seo-editor', $is_pro ); ?>
+				<?php PEIWM_Post_Tools_Plus_UI::render( 'seo-migration', $is_pro ); ?>
 			</div>
+
+			<!-- TABS: AI + UNDO HISTORY (PRO) -->
+			<?php PEIWM_Post_Tools_Plus_UI::tab_panes( $is_pro ); ?>
 
 			<!-- TAB 10: TOOLKIT SETTINGS -->
 			<div class="peiwm-pt-tab-pane" id="peiwm-pane-toolkit" style="display: none;">
@@ -5742,7 +5916,7 @@ class PEIWM_Admin_Menu {
 					try {
 						var hashTab = (window.location.hash || '').replace(/^#tab-|^#/, '');
 						var savedTab = hashTab || localStorage.getItem('peiwm_active_post_tools_tab') || 'internal-links';
-						var validTabs = ['internal-links', 'find-replace', 'post-compare', 'post-cleanup', 'missing-media', 'duplicate-detector', 'orphaned-posts', 'post-diff', 'seo-analysis', 'toolkit'];
+						var validTabs = ['internal-links', 'find-replace', 'post-compare', 'post-cleanup', 'missing-media', 'duplicate-detector', 'orphaned-posts', 'post-diff', 'seo-analysis', 'ai', 'undo-history', 'toolkit'];
 						if (validTabs.indexOf(savedTab) === -1) {
 							savedTab = 'internal-links';
 						}

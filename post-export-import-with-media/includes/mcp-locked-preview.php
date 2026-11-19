@@ -54,7 +54,7 @@ $peiwm_mcp_tools = array(
 
 	// SEO.
 	'peiwm-audit-seo'            => array( __( 'Audit SEO Scores Across Your Site', 'post-export-import-with-media' ), __( 'Score every post from 0 to 100 and see exactly which issues to fix first.', 'post-export-import-with-media' ), 'pro', 'read' ),
-	'peiwm-update-seo'           => array( __( 'Fix Focus Keyword, Title, Meta & ALT Text', 'post-export-import-with-media' ), __( 'Works with Yoast, Rank Math, AIOSEO and SEOPress, with before and after scores.', 'post-export-import-with-media' ), 'pro', 'write' ),
+	'peiwm-update-seo'           => array( __( 'Fix Focus Keyword, Title, Meta & ALT Text', 'post-export-import-with-media' ), __( 'Works with Rankmira, Yoast, Rank Math, AIOSEO and SEOPress, with before and after scores.', 'post-export-import-with-media' ), 'pro', 'write' ),
 
 	// Media.
 	'peiwm-list-media'           => array( __( 'List Media Library Items', 'post-export-import-with-media' ), __( 'Filter by type, date or unattached status with file sizes and hashes.', 'post-export-import-with-media' ), 'pro', 'read' ),
@@ -757,7 +757,7 @@ $peiwm_type_labels = array(
 				<?php echo esc_html__( 'Connect AI assistants (Claude, Cursor, Codex, ChatGPT) to inspect, manage, and transfer content, or sync posts and media directly between WordPress sites.', 'post-export-import-with-media' ); ?>
 			</p> -->
 			<p class="sub" style="font-size: 13.5px; color: #6c7385; margin-top: 6px; max-width: 680px;">
-				<?php echo esc_html__( 'Let Claude, Cursor, Codex or ChatGPT push and pull posts, pages and media between your staging and live sites, with conflict control and full rollback. They can also create new posts from a brief and update any content in place. Every change is previewed, confirmed and reversible.', 'post-export-import-with-media' ); ?>
+				<?php echo esc_html__( 'Let Claude, Cursor, Codex or ChatGPT push and pull posts, pages and media between your staging and live or source live to destination live sites, with conflict control and full rollback. They can also create new posts from a brief and update any content in place. Every change is previewed, confirmed and reversible.', 'post-export-import-with-media' ); ?>
 			</p>
 
 		</div>

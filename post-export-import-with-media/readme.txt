@@ -4,7 +4,7 @@ Tags: export-media, import, post-export, page-export, migration
 Requires at least: 6.7
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable Tag: 1.18.1
+Stable Tag: 1.19.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -157,7 +157,7 @@ Whether you're moving to a new host, creating staging sites, or backing up your 
 * **Admin Download Buttons** - Add download buttons to WordPress themes.php and plugins.php pages
 * **Media Statistics** - Comprehensive media library analysis with file types, sizes, and usage
 * **System Configuration Test** - Check server capabilities and requirements
-* **Plugin Recommendations** - Curated list of useful WordPress plugins
+* **More Tools** - Discover the full family of 8 free plugins from the same team
 
 #### **Post Tools & Migration Suite**
 * **Import Post Status Control**: Choose how imported content lands on your site (Draft, Pending Review, Private, Published, or Preserve Original Status). Perfect for editorial staging and pre-publish QA.
@@ -211,7 +211,7 @@ Terms: https://freemius.com/terms/ | Privacy: https://freemius.com/privacy/
 When importing content that references images hosted on another domain (for example, a localhost or staging URL from the source site), the plugin downloads those specific image files directly from that URL so they can be attached to the imported post. This only happens for media URLs found inside the import file you provide, not as a background or scheduled connection.
 
 = WordPress.org Plugin Directory API =
-The Plugin Recommendations screen calls the official WordPress.org plugins_api (api.wordpress.org) to pull live names, descriptions, and icons for a short list some recommended WordPress plugins. This only runs when you open the Recommendations screen, the results are cached locally for 10 days to avoid repeat requests, and no data about your site or its content is sent.
+The More Tools screen calls the official WordPress.org plugins_api (api.wordpress.org) to pull live version numbers and icons for the plugins in our ecosystem. This only runs when you open the More Tools screen, the results are cached locally for 10 days to avoid repeat requests, and no data about your site or its content is sent.
 Terms: https://wordpress.org/about/privacy/
 
 == Source Code ==
@@ -305,6 +305,16 @@ Use the support forum on this plugin's WordPress.org page. Include your WordPres
 
 == Changelog ==
 
+= 1.19.0 – 19 November 2026 =
+* **New:** Find and fix broken internal links to deleted, trashed, unpublished or renamed posts and missing files with suggested replacements.
+* **New:** Advanced filters and saved rule sets for precise content targeting.
+* **New:** Database cleanup for old revisions, auto-drafts, trashed posts, orphaned metadata and expired transients.
+* **New:** Bulk assign featured images to posts that are missing them.
+* **New:** Smart duplicate handling: keep the best version based on SEO score, incoming internal links or content length.
+* **New:** Bulk SEO Meta Editor to edit SEO titles, meta descriptions and focus keywords in one grid, with AI generation for missing metadata.
+* **New:** Rankmira SEO plugin support.
+* **Improved:** User passwords are now encrypted using the author's password key.
+
 = 1.18.1 – 28 October 2026 =
 * **Compatibility:** Added MCP support with PRO for remote syncing of posts and media between sites.
 
@@ -312,35 +322,5 @@ Use the support forum on this plugin's WordPress.org page. Include your WordPres
 * **New:** Google Drive Storage Mode- Save backups to Google Drive
 * **Fix:** Fix vulnerabilities in themes and plugins import.
 * **Improvement:** SDK updated 
-
-= 1.17.2 – 03 October 2026 =
-* **Improvement:** Media Import Performance & Timeout Fix
-* **Fix:** Optimized code and strengthened security to address potential vulnerabilities
-
-= 1.17.1 – 11 September 2026 =
-* **Fix:** Fixe theme and plugin toolkit missing menu isuses  
-* **Fix:** Fixed the Deduplicate Slugs Issues 
-* **Fix:** Resolved large media export download failures
-
-= 1.17.0 – 08 September 2026 =
-* **New:** Post SEO Analysis & Diff Tab (Post Tools & Migration Suite)
-* **New:** Import Status Logic (Global + Override)
-* **New:** Post Diff & Version Revert 
-* **New:** Internal Link Finder & Domain Replacer
-* **New:** Post Compare (Imported vs Existing & Diff)
-* **New:** Post Cleanup Scanner & Fixer
-* **New:** Missing Featured Image Finder
-* **New:** Duplicate Post Detector
-* **New:** Orphaned Post Finder
-
-= 1.16.1 – 07 September 2026 =
-* **Fix:** Media Health & Audit Scan Issues. 
-
-= 1.16.0 – 25 August 2026 =
-* **New:** Media Health & Audit feature to scan media library, detect unused images, analyze risk/confidence levels, and calculate health score.
-* **New:** Review Unused Media dashboard with title/filename search, risk & confidence filters, and Mark Safe/Exclude decision flags.
-* **New:** Media Title & ALT Editor interface overhaul with CSV import/export workflow support.
-* **Improvement:** Gated destructive media operations (single & bulk trashing) to PRO version with seamless modal upgrade triggers.
-* **Fix:** Enqueued and localized peiwm_ajax parameters across all Media Audit sub-pages.
 
 For the full changelog, see changelog.txt in the plugin SVN repository.

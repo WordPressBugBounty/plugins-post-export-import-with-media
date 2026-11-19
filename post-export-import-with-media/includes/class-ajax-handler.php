@@ -281,7 +281,7 @@ class PEIWM_Ajax_Handler {
 				}
 				
 				// Memory cleanup: Clear cache after each batch
-				wp_cache_flush();
+				PEIWM_Meta_Transfer::flush_runtime_cache(); // Memory only; never wipes Redis/Memcached.
 				wp_reset_postdata();
 				$wpdb->queries = array();
 

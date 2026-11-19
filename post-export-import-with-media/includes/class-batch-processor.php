@@ -184,6 +184,7 @@ class PEIWM_Batch_Processor {
 					'categories'    => $this->get_post_categories_secure( $post->ID ),
 					'tags'          => $this->get_post_tags_secure( $post->ID ),
 					'meta'          => $this->get_post_meta_secure( $post->ID ),
+					'rankmira'      => class_exists( 'PEIWM_Rankmira_Compat' ) ? PEIWM_Rankmira_Compat::export_post( $post->ID ) : null,
 					'featured_image' => $this->get_featured_image_secure( $post->ID ),
 					'content_images' => $this->get_content_images_secure( $post->post_content ),
 					'source_url'    => home_url(),
@@ -387,6 +388,7 @@ class PEIWM_Batch_Processor {
 					'menu_order'    => absint( $page->menu_order ),
 					'page_template' => get_page_template_slug( $page->ID ) ?: 'default',
 					'meta'          => $this->get_post_meta_secure( $page->ID ),
+					'rankmira'      => class_exists( 'PEIWM_Rankmira_Compat' ) ? PEIWM_Rankmira_Compat::export_post( $page->ID ) : null,
 					'featured_image' => $this->get_featured_image_secure( $page->ID ),
 					'content_images' => $this->get_content_images_secure( $page->post_content ),
 					'source_url'    => home_url(),
@@ -951,12 +953,10 @@ class PEIWM_Batch_Processor {
 			$skipped_count = 0;
 			$failed_count = 0;
 
-			// Use the existing post handler for import
-			$post_handler = PEIWM_Post_Handler::get_instance();
-
+			// Not implemented: items are imported one by one via peiwm_import_post / peiwm_import_page.
+			// Report them as failed instead of claiming a successful import.
 			foreach ( $posts_to_import as $post_data ) {
-				// Import logic would go here - for now, just count
-				$imported_count++;
+				$failed_count++;
 			}
 
 			wp_send_json_success( array(
@@ -1067,12 +1067,10 @@ class PEIWM_Batch_Processor {
 			$skipped_count = 0;
 			$failed_count = 0;
 
-			// Use the existing page handler for import
-			$page_handler = PEIWM_Page_Handler::get_instance();
-
+			// Not implemented: items are imported one by one via peiwm_import_post / peiwm_import_page.
+			// Report them as failed instead of claiming a successful import.
 			foreach ( $pages_to_import as $page_data ) {
-				// Import logic would go here - for now, just count
-				$imported_count++;
+				$failed_count++;
 			}
 
 			wp_send_json_success( array(
@@ -1103,6 +1101,7 @@ class PEIWM_Batch_Processor {
 				'name' => sanitize_text_field( $category->name ),
 				'slug' => sanitize_title( $category->slug ),
 				'description' => sanitize_textarea_field( $category->description ),
+				'seo' => class_exists( 'PEIWM_Term_SEO_Compat' ) ? PEIWM_Term_SEO_Compat::export_term( $category->term_id, 'category' ) : null, // Category/tag archive SEO.
 			);
 		}
 
@@ -1126,6 +1125,7 @@ class PEIWM_Batch_Processor {
 					'name' => sanitize_text_field( $tag->name ),
 					'slug' => sanitize_title( $tag->slug ),
 					'description' => sanitize_textarea_field( $tag->description ),
+					'seo' => class_exists( 'PEIWM_Term_SEO_Compat' ) ? PEIWM_Term_SEO_Compat::export_term( $tag->term_id, 'post_tag' ) : null, // Category/tag archive SEO.
 				);
 			}
 		}
@@ -1140,16 +1140,9 @@ class PEIWM_Batch_Processor {
 	 * @return array Post meta
 	 */
 	private function get_post_meta_secure( $post_id ) {
-		$meta = get_post_meta( $post_id );
-		$secure_meta = array();
-
-		foreach ( $meta as $key => $values ) {
-			if ( ! str_starts_with( $key, '_' ) ) {
-				$secure_meta[ sanitize_key( $key ) ] = array_map( 'sanitize_text_field', $values );
-			}
-		}
-
-		return $secure_meta;
+		// Shared pipeline: public + SEO meta with raw values (sanitize_text_field() here used to
+		// corrupt serialized ACF data and HTML, and SEO plugin keys were never exported).
+		return PEIWM_Meta_Transfer::export_post_meta( $post_id );
 	}
 
 	/**
