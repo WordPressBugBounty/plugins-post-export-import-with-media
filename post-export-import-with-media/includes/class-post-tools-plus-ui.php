@@ -238,13 +238,28 @@ class PEIWM_Post_Tools_Plus_UI {
 				<div style="display: flex; gap: 6px;">
 					<select id="peiwm-px-ai-model-select" class="peiwm-px-model-select" data-target="#peiwm-px-ai-model" style="<?php echo esc_attr( $field ); ?>">
 						<?php if ( ! $is_pro ) : ?>
-							<option>gpt-4.1-mini — vision</option><option>gpt-5-mini — vision</option><option>gpt-4o-mini — vision</option>
+							<option>gpt-6-luna — vision</option><option>gpt-6.2-astra — vision</option><option>gpt-6.1-terra — vision</option>
 						<?php endif; ?>
 					</select>
 					<button type="button" id="peiwm-px-ai-load-models" class="<?php echo esc_attr( self::btn( $is_pro, 'btn btn-secondary' ) ); ?>" title="<?php echo esc_attr__( 'Reload the model list from your provider', 'post-export-import-with-media' ); ?>" style="padding: 6px 10px;"><?php self::i( 'refresh', 15 ); ?></button>
 				</div>
-				<input type="text" id="peiwm-px-ai-model" placeholder="<?php echo esc_attr__( 'Enter the model ID, e.g. gpt-4.1-mini', 'post-export-import-with-media' ); ?>" style="<?php echo esc_attr( $field ); ?> margin-top: 6px; display: none;">
+				<input type="text" id="peiwm-px-ai-model" placeholder="<?php echo esc_attr__( 'Enter the model ID, e.g. gpt-6-luna', 'post-export-import-with-media' ); ?>" style="<?php echo esc_attr( $field ); ?> margin-top: 6px; display: none;">
 				<div id="peiwm-px-ai-model-hint" style="<?php echo esc_attr( $hint ); ?>"><?php echo esc_html__( 'Choose from the list, or pick "Other model…" to add one.', 'post-export-import-with-media' ); ?></div>
+				<div class="peiwm-px-add-model">
+					<label for="peiwm-px-ai-add-model" style="<?php echo esc_attr( $label ); ?> margin-top: 10px;"><?php echo esc_html__( 'Add a model', 'post-export-import-with-media' ); ?></label>
+					<div style="display: flex; gap: 6px;">
+						<input type="text" id="peiwm-px-ai-add-model" maxlength="128" autocomplete="off" spellcheck="false" placeholder="<?php echo esc_attr__( 'New model ID, e.g. gpt-6.2-astra', 'post-export-import-with-media' ); ?>" style="<?php echo esc_attr( $field ); ?>"<?php echo $is_pro ? '' : ' disabled'; ?>>
+						<button type="button" id="peiwm-px-ai-add-model-btn" class="<?php echo esc_attr( self::btn( $is_pro, 'btn btn-secondary' ) ); ?>" style="white-space: nowrap;"><?php echo esc_html__( 'Add', 'post-export-import-with-media' ); ?></button>
+					</div>
+					<div style="<?php echo esc_attr( $hint ); ?>"><?php echo esc_html__( 'A new model came out? Type its ID exactly as your provider lists it. It is saved for this provider and added to both model lists.', 'post-export-import-with-media' ); ?></div>
+					<div id="peiwm-px-ai-custom-list" class="peiwm-px-model-chips" style="display: none;"></div>
+				</div>
+				<style>
+					.peiwm-px-model-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+					.peiwm-px-model-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border: 1px solid #cbd5e1; border-radius: 999px; background: #f8fafc; font-size: 12px; color: #1e293b; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+					.peiwm-px-model-chip-x { border: 0; background: transparent; color: #64748b; cursor: pointer; font-size: 15px; line-height: 1; padding: 0 5px; border-radius: 50%; }
+					.peiwm-px-model-chip-x:hover, .peiwm-px-model-chip-x:focus { color: #b91c1c; background: #fee2e2; }
+				</style>
 			</div>
 			<div>
 				<label for="peiwm-px-ai-vision-select" style="<?php echo esc_attr( $label ); ?>"><?php echo esc_html__( 'Model for images (ALT text)', 'post-export-import-with-media' ); ?></label>

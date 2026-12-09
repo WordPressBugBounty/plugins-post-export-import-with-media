@@ -64,7 +64,7 @@ class PEIWM_Main {
 	 */
 	public function is_pro_active() {
 		$is_pro_installed = class_exists( 'PEIWM_Pro_Main' )
-			|| file_exists( WP_PLUGIN_DIR . '/post-export-import-with-media-pro/post-export-import-with-media-pro.php' );
+			|| file_exists( peiwm_get_pro_dir() . 'post-export-import-with-media-pro.php' );
 
 		if ( ! $is_pro_installed ) {
 			return false;
@@ -75,7 +75,7 @@ class PEIWM_Main {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';
 		}
 
-		if ( ! is_plugin_active( 'post-export-import-with-media-pro/post-export-import-with-media-pro.php' ) ) {
+		if ( ! peiwm_is_pro_plugin_active() ) {
 			return false;
 		}
 
@@ -95,7 +95,7 @@ class PEIWM_Main {
 	 */
 	public function check_pro_plugin_exists() {
 		// return is_plugin_active( 'post-export-import-with-media-pro/post-export-import-with-media-pro.php' );
-		return file_exists( WP_PLUGIN_DIR . '/post-export-import-with-media-pro/post-export-import-with-media-pro.php' );
+		return file_exists( peiwm_get_pro_dir() . 'post-export-import-with-media-pro.php' );
 	}
 
 
@@ -217,7 +217,7 @@ class PEIWM_Main {
 	 */
 	private function load_dependencies() {
 		
-		$pro_path = WP_PLUGIN_DIR . '/post-export-import-with-media-pro/includes/';
+		$pro_path = peiwm_get_pro_dir() . 'includes/';
 		$has_pro  = is_dir( $pro_path );
 
 		// Core classes always loaded

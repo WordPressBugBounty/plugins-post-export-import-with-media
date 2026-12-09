@@ -1,6 +1,105 @@
 jQuery(document).ready(function ($) {
     'use strict';
 
+    // Batch settings arrive from wp_localize_script() as strings; make sizes numeric
+    // (see peiwmNormalizeBatchSettings in admin-batch.js — "200" + index used to concatenate).
+    if (typeof window.peiwmNormalizeBatchSettings === 'function') {
+        window.peiwmNormalizeBatchSettings();
+    }
+
+    // ── Password key helper (same helper is defined in users.js; whichever loads first wins) ──
+    // A random 256-bit key encrypts exported password hashes. It is never stored in the JSON:
+    // the admin downloads it as a .txt key file and uploads it again on import.
+    window.PEIWMPasswordKey = window.PEIWMPasswordKey || {
+        generate: function () {
+            var bytes = new Uint8Array(32);
+            window.crypto.getRandomValues(bytes);
+            var bin = '';
+            for (var i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
+            return window.btoa(bin);
+        },
+        download: function (text, filename) {
+            var url = window.URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { window.URL.revokeObjectURL(url); }, 1000);
+        },
+        read: function (input, callback) {
+            var file = input && input.files && input.files[0];
+            if (!file) { callback(''); return; }
+            var reader = new FileReader();
+            reader.onload = function (e) { callback(String(e.target.result || '')); };
+            reader.onerror = function () { callback(''); };
+            reader.readAsText(file);
+        },
+        looksValid: function (text) { return /[A-Za-z0-9+\/]{43}=/.test(text || ''); }
+    };
+
+    // ── Posts export: encrypted author passwords (opt-in) ──────────────────
+    // One key per export run, sent with every export request; the key file text comes back from
+    // the server (same format as the users export) and is downloaded ONCE when the run finishes.
+    window.PEIWMPostExportPw = window.PEIWMPostExportPw || {
+        key: '',
+        keyFile: '',
+        begin: function () {
+            var $cb = $('#peiwm-export-author-passwords');
+            this.key = ($cb.length && $cb.is(':checked') && !$cb.prop('disabled')) ? window.PEIWMPasswordKey.generate() : '';
+            this.keyFile = '';
+            return this.key;
+        },
+        params: function (data) {
+            if (this.key) {
+                data.export_author_passwords = '1';
+                data.password_key = this.key;
+            }
+            return data;
+        },
+        remember: function (response) {
+            if (this.key && response && response.data && response.data.password_key_file) {
+                this.keyFile = response.data.password_key_file;
+            }
+        },
+        finish: function () {
+            if (this.key && this.keyFile) {
+                var stamp = new Date().toISOString().slice(0, 19).replace(/T|:/g, '-');
+                window.PEIWMPasswordKey.download(this.keyFile, 'peiwm-password-key-posts-' + stamp + '.txt');
+                if (typeof showSuccess === 'function') {
+                    showSuccess('🔐 Author passwords are encrypted. The one-time password key file was downloaded — keep it separate from the JSON; upload it on import to keep authors\' passwords.');
+                }
+            }
+            this.key = '';
+            this.keyFile = '';
+        }
+    };
+
+    $('#peiwm-export-author-passwords').on('change', function () {
+        if ($(this).prop('disabled')) return;
+        $('#peiwm-author-password-warning')[$(this).is(':checked') ? 'slideDown' : 'slideUp'](200);
+    });
+
+    // ── Posts import: optional password key file ───────────────────────────
+    // Only the 44-character key is kept and sent with each import request.
+    window.peiwmPostsPasswordKey = '';
+    $('#peiwm-posts-password-key').on('change', function () {
+        var input = this;
+        window.PEIWMPasswordKey.read(input, function (text) {
+            var m = /Key:\s*([A-Za-z0-9+\/]{43}=)/i.exec(text) || /([A-Za-z0-9+\/]{43}=)/.exec(text);
+            if (text && !m) {
+                window.peiwmPostsPasswordKey = '';
+                input.value = '';
+                if (typeof showError === 'function') {
+                    showError('This is not a valid password key file. Please choose the .txt key file downloaded with the export.');
+                }
+                return;
+            }
+            window.peiwmPostsPasswordKey = m ? m[1] : '';
+        });
+    });
+
     // Initialize checkbox default states
     $('#peiwm-check-media-library').prop('checked', true);
     $('#peiwm-download-missing-images').prop('checked', true);
@@ -857,6 +956,7 @@ jQuery(document).ready(function ($) {
         button.prop('disabled', true).text('Exporting...');
         $('#peiwm-posts-progress').show();
         $('html, body').animate({ scrollTop: $('#peiwm-posts-progress').offset().top - 40 }, 400);
+        window.PEIWMPostExportPw.begin(); // one-time key when "Include author passwords" is ticked
 
         // For selective/date-range mode: export all selected IDs into ONE file
         // For non-selective: split into files of postsPerFile each
@@ -906,6 +1006,7 @@ jQuery(document).ready(function ($) {
                     export_acf_fields: $('#peiwm-export-acf-fields').is(':checked') ? '1' : '0',
                     export_wpml_data: $('#peiwm-export-wpml-data').is(':checked') ? '1' : '0'
                 };
+                window.PEIWMPostExportPw.params(reqData);
 
                 if (useIdList && selectedIds.length > 0) {
                     // For selective/date-range: send a slice of IDs directly
@@ -914,6 +1015,7 @@ jQuery(document).ready(function ($) {
                         if (currentFilePosts.length > 0) {
                             downloadFile(currentFilePosts);
                         }
+                        window.PEIWMPostExportPw.finish();
                         return;
                     }
                     reqData.post_ids = chunkIds.join(',');
@@ -937,6 +1039,7 @@ jQuery(document).ready(function ($) {
                             button.prop('disabled', false).text(originalText);
                             return;
                         }
+                        window.PEIWMPostExportPw.remember(response);
 
                         // Capture session key from first response (reuse same key for all chunks)
                         if (response.data.session_key && !exportSessionKey) {
@@ -967,6 +1070,7 @@ jQuery(document).ready(function ($) {
                                     : 'Posts exported! (' + totalExported + ' posts)';
                                 showSuccess(msg);
                                 button.prop('disabled', false).text(originalText);
+                                window.PEIWMPostExportPw.finish();
                             }
                         } else {
                             setTimeout(fetchChunk, 100);
@@ -1921,7 +2025,8 @@ jQuery(document).ready(function ($) {
                     force_status: forceStatus,
                     peiwm_smart_author_mapping: $('#peiwm_smart_author_mapping').is(':checked') ? '1' : '0',
                     peiwm_author_fallback: $('input[name="peiwm_author_fallback"]:checked').val() || 'current_user',
-                    peiwm_enable_wpml_support: $('#peiwm_enable_wpml_support').is(':checked') ? '1' : '0'
+                    peiwm_enable_wpml_support: $('#peiwm_enable_wpml_support').is(':checked') ? '1' : '0',
+                    password_key: window.peiwmPostsPasswordKey || ''
                 },
                 success: function (response) {
                     if (response.success) {
@@ -1945,7 +2050,14 @@ jQuery(document).ready(function ($) {
                         } else if (response.data.language_info && !response.data.language_info.success) {
                             logMessage += ' | ⚠️ ' + response.data.language_info.message;
                         }
-                        
+                        // Author result (matched / created + password outcome). It already covers
+                        // the missing/bad key case, so password_note is only a fallback.
+                        if (response.data.author_note) {
+                            logMessage += ' | 👤 ' + response.data.author_note;
+                        } else if (response.data.password_note) {
+                            logMessage += ' | 🔐 ' + response.data.password_note;
+                        }
+
                         addLog(logMessage, log, logClass);
                     } else {
                         failedPosts.push(post);
@@ -2647,9 +2759,9 @@ jQuery(document).ready(function ($) {
             tableHtml += '<div class="peiwm-action-cell" style="display:flex;flex-direction:column;align-items:center;gap:6px;">';
 
             if (!isProActive) {
-                tableHtml += '<button type="button" class="button peiwm-update-media-btn peiwm-locked-btn peiwm-open-premium-modal" data-media-id="' + file.id + '" data-title="' + escapedTitle + '" data-filename="' + escapedFilename + '">🔒 Replace</button>';
+                tableHtml += '<button type="button" class="peiwm-btn-action peiwm-btn-action-replace peiwm-ico peiwm-ico-lock peiwm-update-media-btn peiwm-locked-btn peiwm-open-premium-modal" data-media-id="' + file.id + '" data-title="' + escapedTitle + '" data-filename="' + escapedFilename + '">Replace</button>';
             } else {
-                tableHtml += '<button type="button" class="button peiwm-update-media-btn" data-media-id="' + file.id + '" data-title="' + escapedTitle + '" data-filename="' + escapedFilename + '">Replace</button>';
+                tableHtml += '<button type="button" class="peiwm-btn-action peiwm-btn-action-replace peiwm-ico peiwm-ico-swap peiwm-update-media-btn" data-media-id="' + file.id + '" data-title="' + escapedTitle + '" data-filename="' + escapedFilename + '">Replace</button>';
             }
 
             tableHtml += '<div class="peiwm-media-preview" style="display:none;margin-top:4px;"></div>';
@@ -2662,7 +2774,7 @@ jQuery(document).ready(function ($) {
 
         if (isProActive) {
             tableHtml += '<div style="margin-top:0.75rem;display:flex;justify-content:flex-start;">';
-            tableHtml += '<button type="button" id="peiwm-update-all-selected-btn" class="button button-primary" style="display:none;background:#7c3aed;border-color:#7c3aed;">Update All Selected Media (0)</button>';
+            tableHtml += '<button type="button" id="peiwm-update-all-selected-btn" class="peiwm-btn-action peiwm-btn-action-lg peiwm-btn-action-violet peiwm-ico peiwm-ico-check" style="display:none;">Update All Selected Media (0)</button>';
             tableHtml += '</div>';
         }
 
@@ -2683,9 +2795,9 @@ jQuery(document).ready(function ($) {
         tableHtml += '</div>';
 
         // Action buttons
-        tableHtml += '<div style="margin-top:1.25rem;display:flex;gap:10px;justify-content:flex-end;">';
-        tableHtml += '<button type="button" id="peiwm-fix-paths-btn" class="button button-primary" style="background:#2563eb;border-color:#2563eb;">Fix Paths</button>';
-        tableHtml += '<button type="button" id="peiwm-clean-missing-btn" class="button button-primary" style="background:#dc2626;border-color:#dc2626;">Clean Missing Files</button>';
+        tableHtml += '<div class="peiwm-mm-actions">';
+        tableHtml += '<button type="button" id="peiwm-fix-paths-btn" class="peiwm-btn-action peiwm-btn-action-lg peiwm-btn-action-primary peiwm-ico peiwm-ico-wrench">Fix Paths</button>';
+        tableHtml += '<button type="button" id="peiwm-clean-missing-btn" class="peiwm-btn-action peiwm-btn-action-lg peiwm-btn-action-trash peiwm-ico peiwm-ico-trash">Clean Missing Files</button>';
         tableHtml += '</div>';
 
         const modal = $('#peiwm-modal-overlay');
@@ -3331,7 +3443,7 @@ jQuery(document).ready(function ($) {
             try { return localStorage.getItem('peiwm_active_post_tools_tab'); } catch (e) { return ''; }
         })() || 'internal-links';
 
-        var validTabs = ['internal-links', 'find-replace', 'post-compare', 'post-cleanup', 'missing-media', 'duplicate-detector', 'orphaned-posts', 'post-diff', 'seo-analysis', 'toolkit'];
+        var validTabs = ['internal-links', 'find-replace', 'post-compare', 'post-cleanup', 'missing-media', 'duplicate-detector', 'orphaned-posts', 'post-diff', 'seo-analysis', 'ai', 'undo-history', 'toolkit'];
         if (validTabs.indexOf(savedTab) === -1) {
             savedTab = 'internal-links';
         }

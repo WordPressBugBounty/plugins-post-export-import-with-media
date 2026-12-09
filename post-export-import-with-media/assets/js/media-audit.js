@@ -2,12 +2,32 @@
     'use strict';
 
     let currentScanId = null;
+    let resumingScan = false; // true while continuing a scan left unfinished by an earlier visit
     let pollTimer = null;
 
     $(document).ready(function () {
         initAuditEvents();
         initReviewTableEvents();
+        resumeActiveScan();
     });
+
+    // A scan that was interrupted (tab closed, timeout) is still "running" on the server and the
+    // page shows its progress card. Scans advance by polling, so continue it instead of leaving the
+    // card stuck on "Initializing scanners...".
+    function resumeActiveScan() {
+        const card = $('#peiwm-audit-progress-card');
+        const scanId = parseInt(card.attr('data-scan-id'), 10);
+        if (!scanId) {
+            return;
+        }
+        currentScanId = scanId;
+        resumingScan = true;
+        $('#peiwm-btn-start-audit').prop('disabled', true).addClass('updating-message');
+        card.show();
+        updateProgress(0, 'Resuming previous scan...');
+        addLog('[System] Resuming unfinished scan #' + scanId + '...');
+        pollProgress();
+    }
 
     function initAuditEvents() {
         // Start Audit Button
@@ -299,13 +319,24 @@
                         pollTimer = setTimeout(pollProgress, 800);
                     }
                 } else {
-                    showPluginError(response.data.message || 'Error processing scan chunk');
                     $('#peiwm-btn-start-audit').prop('disabled', false).removeClass('updating-message');
+                    if (resumingScan) {
+                        // The old scan can no longer be continued: hide the card, let the user start fresh.
+                        resumingScan = false;
+                        $('#peiwm-audit-progress-card').slideUp(200);
+                        return;
+                    }
+                    showPluginError(response.data.message || 'Error processing scan chunk');
                 }
             },
             error: function () {
-                showPluginError('Network communication error during scan.');
                 $('#peiwm-btn-start-audit').prop('disabled', false).removeClass('updating-message');
+                if (resumingScan) {
+                    resumingScan = false;
+                    $('#peiwm-audit-progress-card').slideUp(200);
+                    return;
+                }
+                showPluginError('Network communication error during scan.');
             }
         });
     }

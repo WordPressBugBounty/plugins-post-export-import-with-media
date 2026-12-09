@@ -1,0 +1,16 @@
+/* Remote Sync editor toast */
+.peiwm-rse-toast { position: fixed; right: 20px; bottom: 20px; z-index: 100000; width: 340px; max-width: calc(100vw - 40px); background: #fff; border: 1px solid #E8E9F1; border-radius: 12px; box-shadow: 0 8px 28px rgba(18, 33, 63, .18); padding: 12px 14px; color: #181C28; font-size: 13px; line-height: 1.45; }
+.peiwm-rse-toast[hidden] { display: none; }
+.peiwm-rse-main { display: flex; align-items: flex-start; gap: 10px; }
+.peiwm-rse-icon { flex: 0 0 auto; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: #FF6A3D; box-shadow: 0 0 0 3px rgba(255, 106, 61, .2); }
+.peiwm-rse-text { flex: 1; min-width: 0; }
+.peiwm-rse-time { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #E24E1F; }
+.peiwm-rse-close { flex: 0 0 auto; background: none; border: 0; padding: 0 2px; font-size: 20px; line-height: 1; color: #6c7385; cursor: pointer; }
+.peiwm-rse-close:hover, .peiwm-rse-close:focus { color: #181C28; }
+.peiwm-rse-actions { display: flex; gap: 8px; margin-top: 10px; padding-left: 20px; }
+.peiwm-rse-btn { border: 1px solid #E8E9F1; background: #fff; color: #181C28; border-radius: 8px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.peiwm-rse-btn:hover { border-color: #FF6A3D; }
+.peiwm-rse-btn.is-primary { background: #FF6A3D; border-color: #FF6A3D; color: #fff; }
+.peiwm-rse-btn.is-primary:hover { background: #E24E1F; }
+.peiwm-rse-btn:disabled { opacity: .6; cursor: default; }
+.peiwm-rse-btn:focus-visible, .peiwm-rse-close:focus-visible { outline: 2px solid #FF6A3D; outline-offset: 2px; }

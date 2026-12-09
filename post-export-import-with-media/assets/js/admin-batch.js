@@ -5,8 +5,35 @@
  * @since 1.3.0
  */
 
+/**
+ * wp_localize_script() delivers every setting as a STRING ("200"). In JS, `index + "200"`
+ * concatenates ("200200"), so batch 2 used to run to the END of the file and every later batch
+ * re-sent posts that were already imported (shown as "skipped"): ~3x the requests and time.
+ * Convert the size/count settings to numbers once (idempotent; also called from admin.js).
+ * `delay` is left as is on purpose: "0" is truthy, so a 0 ms delay keeps working.
+ */
+function peiwmNormalizeBatchSettings() {
+    if (typeof peiwm_batch_settings === 'undefined' || !peiwm_batch_settings || peiwm_batch_settings._peiwmNumeric) {
+        return;
+    }
+    ['post_batch_size', 'page_batch_size', 'media_batch_size', 'concurrent_requests', 'export_list_page_size', 'export_json_size'].forEach(function (key) {
+        if (Object.prototype.hasOwnProperty.call(peiwm_batch_settings, key)) {
+            const n = parseInt(peiwm_batch_settings[key], 10);
+            peiwm_batch_settings[key] = n > 0 ? n : 0; // 0 -> the existing `|| default` fallbacks apply
+        }
+    });
+    peiwm_batch_settings._peiwmNumeric = true;
+}
+window.peiwmNormalizeBatchSettings = peiwmNormalizeBatchSettings;
+
 jQuery(document).ready(function ($) {
     'use strict';
+
+    peiwmNormalizeBatchSettings();
+
+    // Encrypted author passwords for post exports (helper lives in admin.js; no-op if absent).
+    const noopPw = { begin: function () { return ''; }, params: function (d) { return d; }, remember: function () {}, finish: function () {} };
+    function postPw() { return window.PEIWMPostExportPw || noopPw; }
 
     // Check if batch mode is enabled
     const batchEnabled = typeof peiwm_batch_settings !== 'undefined' && peiwm_batch_settings.enabled;
@@ -43,6 +70,7 @@ jQuery(document).ready(function ($) {
             button.prop('disabled', true).text('Exporting...');
             $('#peiwm-posts-progress').show();
             $('html, body').animate({ scrollTop: $('#peiwm-posts-progress').offset().top - 40 }, 400);
+            postPw().begin();
 
             const ajaxChunkSize = 50;
             let allData = [];
@@ -69,7 +97,7 @@ jQuery(document).ready(function ($) {
                 $.ajax({
                     url: peiwm_ajax.ajax_url,
                     type: 'POST',
-                    data: {
+                    data: postPw().params({
                         action: 'peiwm_export_posts_chunk',
                         nonce: peiwm_ajax.nonce,
                         offset: 0,
@@ -77,9 +105,10 @@ jQuery(document).ready(function ($) {
                         post_ids: chunkIds.join(','),
                         export_acf_fields: $('#peiwm-export-acf-fields').is(':checked') ? '1' : '0',
                         export_wpml_data: $('#peiwm-export-wpml-data').is(':checked') ? '1' : '0'
-                    },
+                    }),
                     success: function (response) {
                         if (response.success) {
+                            postPw().remember(response);
                             allData = allData.concat(response.data.data);
                             selectiveOffset += response.data.data.length;
                             if (selectiveOffset < ids.length) {
@@ -96,6 +125,7 @@ jQuery(document).ready(function ($) {
                                 window.URL.revokeObjectURL(url);
                                 showSuccess('Posts exported successfully! (' + allData.length + ' posts)');
                                 button.prop('disabled', false).text(originalText);
+                                postPw().finish();
                             }
                         } else {
                             showError('Export failed: ' + response.data.message);
@@ -438,6 +468,7 @@ jQuery(document).ready(function ($) {
         $('html, body').animate({ scrollTop: progress.offset().top - 40 }, 400);
         progressFill.css('width', '0%');
         log.empty();
+        postPw().begin();
 
         // Start batch export
         $.ajax({
@@ -591,6 +622,9 @@ jQuery(document).ready(function ($) {
             addLog('✓ All batches exported successfully!', log);
             showSuccess('Batch export completed! ' + totalBatches + ' file(s) created.');
             button.prop('disabled', false).text(originalText);
+            if (type === 'posts') {
+                postPw().finish();
+            }
             return;
         }
 
@@ -601,14 +635,20 @@ jQuery(document).ready(function ($) {
         $.ajax({
             url: peiwm_ajax.ajax_url,
             type: 'POST',
-            data: {
-                action: action,
-                nonce: peiwm_ajax.nonce,
-                batch_id: batchId,
-                batch_number: currentBatch
-            },
+            data: (function () {
+                const d = {
+                    action: action,
+                    nonce: peiwm_ajax.nonce,
+                    batch_id: batchId,
+                    batch_number: currentBatch
+                };
+                return type === 'posts' ? postPw().params(d) : d;
+            })(),
             success: function (response) {
                 if (response.success) {
+                    if (type === 'posts') {
+                        postPw().remember(response);
+                    }
                     const batchNum = currentBatch + 1;
                     let logMsg = '✓ Batch ' + batchNum + '/' + totalBatches + ': ' + response.data.filename;
                     
@@ -812,7 +852,8 @@ jQuery(document).ready(function ($) {
                             force_status: post._force_status || 'original',
                             peiwm_smart_author_mapping: $('#peiwm_smart_author_mapping').is(':checked') ? '1' : '0',
                             peiwm_author_fallback: $('input[name="peiwm_author_fallback"]:checked').val() || 'current_user',
-                            peiwm_enable_wpml_support: $('#peiwm_enable_wpml_support').is(':checked') ? '1' : '0'
+                            peiwm_enable_wpml_support: $('#peiwm_enable_wpml_support').is(':checked') ? '1' : '0',
+                            password_key: window.peiwmPostsPasswordKey || ''
                         },
                         success: function (response) {
                             if (response.success) {
@@ -834,6 +875,13 @@ jQuery(document).ready(function ($) {
                                     logMessage += ' | ' + response.data.language_info.message;
                                 } else if (response.data.language_info && !response.data.language_info.success) {
                                     logMessage += ' | ⚠ ' + response.data.language_info.message;
+                                }
+                                // Author result (matched / created + password outcome). It already covers
+                                // the missing/bad key case, so password_note is only a fallback.
+                                if (response.data.author_note) {
+                                    logMessage += ' | 👤 ' + response.data.author_note;
+                                } else if (response.data.password_note) {
+                                    logMessage += ' | 🔐 ' + response.data.password_note;
                                 }
                                 
                                 addLog(logMessage, log);

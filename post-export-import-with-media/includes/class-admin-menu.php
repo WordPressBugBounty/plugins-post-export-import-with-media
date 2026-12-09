@@ -42,6 +42,7 @@ class PEIWM_Admin_Menu {
 		add_action( 'admin_menu', array( $this, 'add_admin_menu' ) );
 		add_action( 'admin_menu', array( $this, 'add_recommendations_menu' ), 50 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_scripts' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_remote_sync_editor' ) );
 		add_action( 'current_screen', array( $this, 'protect_plugin_pages' ) );
 		add_action( 'admin_init', array( $this, 'fix_global_admin_title' ) );
 		add_action( 'admin_head', array( $this, 'fix_global_admin_title' ), 1 );
@@ -260,14 +261,24 @@ class PEIWM_Admin_Menu {
 			array( $this, 'email_template_page' )
 		);
 
-		// MCP & Remote Sync submenu page
+		// MCP submenu page
 		add_submenu_page(
 			'peiwm-secure',
-			esc_html__( 'MCP & Remote Sync', 'post-export-import-with-media' ),
-			esc_html__( 'MCP & Remote Sync', 'post-export-import-with-media' ),
+			esc_html__( 'MCP', 'post-export-import-with-media' ),
+			esc_html__( 'MCP', 'post-export-import-with-media' ),
 			'manage_options',
 			'peiwm-mcp',
 			array( $this, 'mcp_page' )
+		);
+
+		// Remote Sync submenu page
+		add_submenu_page(
+			'peiwm-secure',
+			esc_html__( 'Remote Sync', 'post-export-import-with-media' ),
+			esc_html__( 'Remote Sync', 'post-export-import-with-media' ),
+			'manage_options',
+			'peiwm-remote-sync',
+			array( $this, 'remote_sync_page' )
 		);
 
 		// Note: Batch Settings (priority 30) and Scheduled Exports (priority 40)
@@ -305,10 +316,11 @@ class PEIWM_Admin_Menu {
 				true
 			);
 
-			// Clean separator style for MCP & Remote Sync submenu item
+			// Clean separator style for the MCP and Remote Sync submenu items (border above MCP, below Remote Sync)
 			wp_add_inline_style(
 				'common',
-				'#adminmenu a[href*="page=peiwm-mcp"] { border-top: 1px solid rgba(255,255,255,0.14) !important; border-bottom: 1px solid rgba(255,255,255,0.14) !important; margin: 4px 0 !important; }'
+				'#adminmenu a[href*="page=peiwm-mcp"] { border-top: 1px solid rgba(255,255,255,0.14) !important; margin-top: 4px !important; }'
+				. '#adminmenu a[href*="page=peiwm-remote-sync"] { border-bottom: 1px solid rgba(255,255,255,0.14) !important; margin-bottom: 4px !important; }'
 			);
 		}
 
@@ -828,7 +840,7 @@ class PEIWM_Admin_Menu {
 			}
 		}
 
-		// MCP & Remote Sync page
+		// MCP page
 		if ( ( isset( $_GET['page'] ) && 'peiwm-mcp' === $_GET['page'] ) || 'export-import-posts_page_peiwm-mcp' === $hook || strpos( $hook, 'peiwm-mcp' ) !== false ) {
 			wp_enqueue_style(
 				'peiwm-admin-css',
@@ -885,6 +897,94 @@ class PEIWM_Admin_Menu {
 					true
 				);
 			}
+		}
+
+		// Remote Sync page
+		if ( ( isset( $_GET['page'] ) && 'peiwm-remote-sync' === $_GET['page'] ) || strpos( $hook, 'peiwm-remote-sync' ) !== false ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			wp_enqueue_style(
+				'peiwm-admin-css',
+				PEIWM_PLUGIN_URL . 'build/css/admin.min.css',
+				array(),
+				PEIWM_VERSION
+			);
+
+			$peiwm_rs_file = file_exists( PEIWM_PLUGIN_PATH . 'build/css/remote-sync.min.css' ) ? 'build/css/remote-sync.min.css' : 'assets/css/remote-sync.css';
+			wp_enqueue_style(
+				'peiwm-remote-sync-css',
+				PEIWM_PLUGIN_URL . $peiwm_rs_file,
+				array( 'peiwm-admin-css' ),
+				PEIWM_VERSION
+			);
+
+			$peiwm_rs_config = $this->get_remote_sync_config();
+			if ( is_array( $peiwm_rs_config ) ) {
+				$peiwm_rs_js = file_exists( PEIWM_PLUGIN_PATH . 'build/js/remote-sync.min.js' ) ? 'build/js/remote-sync.min.js' : 'assets/js/remote-sync.js';
+				wp_enqueue_script(
+					'peiwm-remote-sync-js',
+					PEIWM_PLUGIN_URL . $peiwm_rs_js,
+					array( 'jquery' ),
+					PEIWM_VERSION,
+					true
+				);
+				wp_localize_script( 'peiwm-remote-sync-js', 'peiwmRemoteSync', $peiwm_rs_config );
+			}
+		}
+	}
+
+	/**
+	 * Enqueue the Remote Sync editor toast on post edit screens when Pro supplies a config.
+	 *
+	 * @param string $hook Current admin page hook.
+	 */
+	public function enqueue_remote_sync_editor( $hook ) {
+		if ( 'post.php' !== $hook && 'post-new.php' !== $hook ) {
+			return;
+		}
+		$post = get_post();
+		$cfg  = apply_filters( 'peiwm_remote_sync_editor_config', null, $post );
+		if ( ! is_array( $cfg ) ) {
+			return;
+		}
+
+		$css = file_exists( PEIWM_PLUGIN_PATH . 'build/css/remote-sync-editor.min.css' ) ? 'build/css/remote-sync-editor.min.css' : 'assets/css/remote-sync-editor.css';
+		wp_enqueue_style( 'peiwm-remote-sync-editor-css', PEIWM_PLUGIN_URL . $css, array(), PEIWM_VERSION );
+
+		$js = file_exists( PEIWM_PLUGIN_PATH . 'build/js/remote-sync-editor.min.js' ) ? 'build/js/remote-sync-editor.min.js' : 'assets/js/remote-sync-editor.js';
+		wp_enqueue_script( 'peiwm-remote-sync-editor-js', PEIWM_PLUGIN_URL . $js, array( 'jquery', 'heartbeat' ), PEIWM_VERSION, true );
+		wp_localize_script( 'peiwm-remote-sync-editor-js', 'peiwmRemoteSyncEditor', $cfg );
+	}
+
+	/**
+	 * Get the live Remote Sync config from Pro, or null when the page must render the locked preview.
+	 *
+	 * @return array|null
+	 */
+	private function get_remote_sync_config() {
+		if ( ! PEIWM_Main::get_instance()->is_pro_active() ) {
+			return null;
+		}
+		$config = apply_filters( 'peiwm_remote_sync_config', null );
+		if ( is_array( $config ) && ! empty( $config['licensed'] ) ) {
+			return $config;
+		}
+		return null;
+	}
+
+	/**
+	 * Render Remote Sync page (live when Pro is active and licensed, otherwise a locked preview)
+	 */
+	public function remote_sync_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'post-export-import-with-media' ) );
+		}
+
+		$peiwm_rs_config = $this->get_remote_sync_config();
+		$peiwm_rs_locked = ! is_array( $peiwm_rs_config );
+
+		require PEIWM_PLUGIN_PATH . 'includes/remote-sync-page.php';
+
+		if ( $peiwm_rs_locked ) {
+			$this->render_modal_templates();
 		}
 	}
 
@@ -3502,7 +3602,7 @@ class PEIWM_Admin_Menu {
 	}
 
 	/**
-	 * Render MCP & Remote Sync page
+	 * Render MCP page
 	 */
 	public function mcp_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -3763,6 +3863,7 @@ class PEIWM_Admin_Menu {
 					<div class="peiwm-premium-features">
 						<div class="peiwm-premium-feature">✓ <?php echo esc_html__( 'MCP AI Integration (Claude, Cursor, Codex)', 'post-export-import-with-media' ); ?></div>
 						<div class="peiwm-premium-feature">✓ <?php echo esc_html__( 'Site-to-Site Live Sync (Push & Pull)', 'post-export-import-with-media' ); ?></div>
+						<div class="peiwm-premium-feature">✓ <?php echo esc_html__( 'Remote Sync: auto-sync posts, SEO & media between sites', 'post-export-import-with-media' ); ?></div>
 						<div class="peiwm-premium-feature">✓ <?php echo esc_html__( 'Selective Export & Import', 'post-export-import-with-media' ); ?></div>
 						<div class="peiwm-premium-feature">✓ <?php echo esc_html__( 'Scheduled Automatic Exports', 'post-export-import-with-media' ); ?></div>
 						<div class="peiwm-premium-feature">✓ <?php echo esc_html__( 'Batch Processing (100K+ posts)', 'post-export-import-with-media' ); ?></div>

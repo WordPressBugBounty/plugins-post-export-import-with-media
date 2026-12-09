@@ -11,7 +11,7 @@
  * Plugin Name: Post Export Import with Media
  * Plugin URI: https://wordpress.org/plugins/post-export-import-with-media/
  * Description: Post Export Import with Media: A secure plugin to export and import WordPress posts and media files with real-time progress.
- * Version:           1.19.0
+ * Version:           1.20.0
  * Requires at least: 6.7
  * Requires PHP:      7.4
  * Author:            wpazleen
@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Define plugin constants for better maintainability
 if ( ! defined( 'PEIWM_VERSION' ) ) {
-	define( 'PEIWM_VERSION', '1.19.0' );
+	define( 'PEIWM_VERSION', '1.20.0' );
 }
 
 if ( ! defined( 'PEIWM_PLUGIN_URL' ) ) {
@@ -45,6 +45,59 @@ if ( ! defined( 'PEIWM_TEXT_DOMAIN' ) ) {
 }
 
 
+if ( ! function_exists( 'peiwm_get_pro_basename' ) ) {
+	/**
+	 * Find the active Pro plugin basename by its main file (post-export-import-with-media-pro.php),
+	 * regardless of the folder name it was installed in.
+	 *
+	 * @since 1.19.1
+	 * @return string Basename or empty string.
+	 */
+	function peiwm_get_pro_basename() {
+		$active = (array) get_option( 'active_plugins', array() );
+		if ( is_multisite() ) {
+			$active = array_merge( $active, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		}
+		foreach ( $active as $basename ) {
+			if ( is_string( $basename ) && 'post-export-import-with-media-pro.php' === basename( $basename ) ) {
+				return $basename;
+			}
+		}
+		return '';
+	}
+}
+
+if ( ! function_exists( 'peiwm_is_pro_plugin_active' ) ) {
+	/**
+	 * Is Pro active? Checks the plugin file, not the folder.
+	 *
+	 * @since 1.19.1
+	 * @return bool
+	 */
+	function peiwm_is_pro_plugin_active() {
+		if ( function_exists( 'peiwm_pro_fs' ) || defined( 'PEIWM_PRO_VERSION' ) ) {
+			return true;
+		}
+		return '' !== peiwm_get_pro_basename();
+	}
+}
+
+if ( ! function_exists( 'peiwm_get_pro_dir' ) ) {
+	/**
+	 * Absolute path (with trailing slash) of the Pro plugin folder, whatever it is named.
+	 *
+	 * @since 1.19.1
+	 * @return string
+	 */
+	function peiwm_get_pro_dir() {
+		$basename = peiwm_get_pro_basename();
+		if ( '' === $basename ) {
+			$basename = 'post-export-import-with-media-pro/post-export-import-with-media-pro.php';
+		}
+		return trailingslashit( WP_PLUGIN_DIR . '/' . dirname( $basename ) );
+	}
+}
+
 if ( ! function_exists( 'peiwm_fs' ) ) {
     /**
      * Freemius SDK with smart initialization - "Pro Takes Ownership, Free Steps Aside" pattern.
@@ -57,7 +110,7 @@ if ( ! function_exists( 'peiwm_fs' ) ) {
 
         if ( ! isset( $peiwm_fs ) ) {
             // This condtion dont block any feature or active, its just load freemius SDK if pro is not active, if pro is active then pro will handle all freemius functionality.
-            if ( is_plugin_active( 'post-export-import-with-media-pro/post-export-import-with-media-pro.php' ) ) {
+            if ( peiwm_is_pro_plugin_active() ) {
                 return null; // Pro will handle all Freemius functionality
             }
 
@@ -84,7 +137,7 @@ if ( ! function_exists( 'peiwm_fs' ) ) {
                 ),
                 'parallel_activation' => array(
                     'enabled'                  => true,
-                    'premium_version_basename' => 'post-export-import-with-media-pro/post-export-import-with-media-pro.php',
+                    'premium_version_basename' => ( peiwm_get_pro_basename() ?: 'post-export-import-with-media-pro/post-export-import-with-media-pro.php' ),
                 ),
             ) );
         }
@@ -94,7 +147,7 @@ if ( ! function_exists( 'peiwm_fs' ) ) {
     
     // Init Freemius.
 	// Only load Freemius if Pro is not active, if Pro is active then Pro will handle all Freemius SDK functionality 
-    if ( ! is_plugin_active( 'post-export-import-with-media-pro/post-export-import-with-media-pro.php' ) ) {
+    if ( ! peiwm_is_pro_plugin_active() ) {
         peiwm_fs();
         do_action( 'peiwm_fs_loaded' );
     }
@@ -108,7 +161,7 @@ if ( ! function_exists( 'peiwm_fs' ) ) {
  */
 function peiwm_get_freemius_instance() {
 	// If Pro is active, get Freemius instance from Pro
-	if ( is_plugin_active( 'post-export-import-with-media-pro/post-export-import-with-media-pro.php' ) ) {
+	if ( peiwm_is_pro_plugin_active() ) {
 		// Pro handles Freemius, so get it from Pro's function
 		if ( function_exists( 'peiwm_pro_get_freemius_instance' ) ) {
 			return peiwm_pro_get_freemius_instance();
