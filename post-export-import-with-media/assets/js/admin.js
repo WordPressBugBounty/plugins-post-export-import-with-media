@@ -286,7 +286,7 @@ jQuery(document).ready(function ($) {
 
         var $toast = $('<div class="peiwm-notification peiwm-' + type + '">' +
             '<span class="peiwm-toast-icon" style="font-size: 16px; flex-shrink: 0;">' + icon + '</span>' +
-            '<div class="peiwm-toast-msg" style="flex: 1; color: #f8fafc; font-size: 13.5px; font-weight: 500; line-height: 1.4;">' + $('<div>').text(message).html() + '</div>' +
+            '<div class="peiwm-toast-msg" style="flex: 1; color: #f8fafc; font-size: 13.5px; font-weight: 500; line-height: 1.4;">' + $('<div>').text(message).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</div>' +
             '<button type="button" class="peiwm-toast-close" style="background: none; border: none; color: #94a3b8; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 0 0 8px; margin-left: 6px;">&times;</button>' +
         '</div>');
 
@@ -519,7 +519,7 @@ jQuery(document).ready(function ($) {
                 '<label style="display:flex;align-items:center;gap:0.5rem;flex:1;cursor:pointer;min-width:0;">' +
                     '<input type="checkbox" class="peiwm-selective-checkbox" data-index="' + index + '" checked>' +
                     '<span class="peiwm-selective-info">' +
-                        '<span class="peiwm-selective-title">' + $('<div>').text(post.post_title || 'Untitled').html() + '</span>' +
+                        '<span class="peiwm-selective-title">' + $('<div>').text(post.post_title || 'Untitled').html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</span>' +
                         '<span class="peiwm-selective-meta">' + date + '</span>' +
                     '</span>' +
                 '</label>' +
@@ -592,7 +592,7 @@ jQuery(document).ready(function ($) {
         const body = `
             <div style="text-align:left;">
                 <p style="margin-bottom:1rem;color:#4a5568;">
-                    <strong>${$('<div>').text(title).html()}</strong><br>
+                    <strong>${$('<div>').text(title).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;')}</strong><br>
                     <small>Original status in export: <span class="peiwm-selective-status peiwm-status-${originalStatus}">${originalStatus}</span></small>
                 </p>
                 <label style="display:block;margin-bottom:0.5rem;font-weight:600;">Import status for this post:</label>
@@ -884,7 +884,7 @@ jQuery(document).ready(function ($) {
             html += '<label class="peiwm-selective-item" data-id="' + post.ID + '">' +
                 '<input type="checkbox" class="peiwm-selective-checkbox" data-id="' + post.ID + '" checked>' +
                 '<span class="peiwm-selective-info">' +
-                    '<span class="peiwm-selective-title">' + $('<div>').text(post.post_title || 'Untitled').html() + '</span>' +
+                    '<span class="peiwm-selective-title">' + $('<div>').text(post.post_title || 'Untitled').html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</span>' +
                     '<span class="peiwm-selective-meta">' + date + ' ' + status + '</span>' +
                 '</span>' +
             '</label>';
@@ -908,7 +908,7 @@ jQuery(document).ready(function ($) {
                     newHtml += '<label class="peiwm-selective-item" data-id="' + post.ID + '">' +
                         '<input type="checkbox" class="peiwm-selective-checkbox" data-id="' + post.ID + '" checked>' +
                         '<span class="peiwm-selective-info">' +
-                            '<span class="peiwm-selective-title">' + $('<div>').text(post.post_title || 'Untitled').html() + '</span>' +
+                            '<span class="peiwm-selective-title">' + $('<div>').text(post.post_title || 'Untitled').html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</span>' +
                             '<span class="peiwm-selective-meta">' + date + ' ' + status + '</span>' +
                         '</span>' +
                     '</label>';
@@ -1413,7 +1413,7 @@ jQuery(document).ready(function ($) {
             html += '<div class="peiwm-media-post-item" style="display:flex;align-items:center;gap:6px;padding:4px 2px;border-bottom:1px solid #f3f4f6;">' +
                 '<input type="checkbox" class="peiwm-media-post-cb" data-id="' + post.ID + '" id="mpost-' + post.ID + '" checked>' +
                 '<label for="mpost-' + post.ID + '" style="cursor:pointer;font-size:0.85rem;flex:1;margin:0;">' +
-                $('<span>').text(post.post_title || '(no title)').html() + status +
+                $('<span>').text(post.post_title || '(no title)').html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + status +
                 ' <span style="color:#9ca3af;font-size:0.75rem;">(' + date + ')</span></label></div>';
         });
 
@@ -2747,14 +2747,14 @@ jQuery(document).ready(function ($) {
         tableHtml += '</tr></thead><tbody>';
 
         missingFiles.forEach(function(file) {
-            const escapedTitle = $('<div>').text(file.title || 'Unknown').html();
-            const escapedFilename = $('<div>').text(file.filename).html();
+            const escapedTitle = $('<div>').text(file.title || 'Unknown').html().replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+            const escapedFilename = $('<div>').text(file.filename).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
             tableHtml += '<tr style="border-bottom:1px solid #e5e7eb;" data-media-id="' + file.id + '">';
             tableHtml += '<td style="padding:8px;">' + file.id + '</td>';
             tableHtml += '<td style="padding:8px;">' + escapedTitle + '</td>';
             tableHtml += '<td style="padding:8px;font-family:monospace;font-size:12px;">' + escapedFilename + '</td>';
-            tableHtml += '<td style="padding:8px;font-family:monospace;font-size:11px;color:#666;word-break:break-all;">' + $('<div>').text(file.path).html() + '</td>';
+            tableHtml += '<td style="padding:8px;font-family:monospace;font-size:11px;color:#666;word-break:break-all;">' + $('<div>').text(file.path).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</td>';
             tableHtml += '<td style="padding:8px;text-align:center;vertical-align:middle;">';
             tableHtml += '<div class="peiwm-action-cell" style="display:flex;flex-direction:column;align-items:center;gap:6px;">';
 
@@ -3156,11 +3156,11 @@ jQuery(document).ready(function ($) {
         let html = '';
         mediaItems.forEach(function(item) {
             const thumbUrl = item.thumbnail || item.url || '';
-            const title = $('<div>').text(item.title || 'Untitled').html();
+            const title = $('<div>').text(item.title || 'Untitled').html().replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
-            html += `<div class="peiwm-media-item" data-id="${item.id}" data-title="${title}" data-url="${item.url}" data-thumbnail="${thumbUrl}">`;
+            html += `<div class="peiwm-media-item" data-id="${parseInt(item.id, 10) || 0}" data-title="${title}" data-url="${peiwmEscapeAttr(item.url)}" data-thumbnail="${peiwmEscapeAttr(thumbUrl)}">`;
             if (thumbUrl) {
-                html += `<div class="peiwm-media-thumb" style="background-image: url('${thumbUrl}');"></div>`;
+                html += `<div class="peiwm-media-thumb" style="background-image: url('${peiwmEscapeAttr(thumbUrl)}');"></div>`;
             } else {
                 html += `<div class="peiwm-media-thumb" style="display:flex;align-items:center;justify-content:center;background:#e5e7eb;font-size:24px;">📄</div>`;
             }
@@ -3183,7 +3183,7 @@ jQuery(document).ready(function ($) {
             previewHtml = `
                 <div class="peiwm-selected-media" style="display:flex;align-items:center;gap:6px;font-size:11px;background:#f3e8ff;padding:4px 8px;border-radius:4px;border:1px solid #c084fc;">
                     ${thumb ? `<img src="${thumb}" class="peiwm-mini-thumb" style="width:24px;height:24px;object-fit:cover;border-radius:2px;">` : '📄'}
-                    <span style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${$('<div>').text(selectedMedia.title).html()}</span>
+                    <span style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${$('<div>').text(selectedMedia.title).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;')}</span>
                     <button type="button" class="peiwm-clear-selection-btn" data-media-id="${mediaId}" style="background:none;border:none;color:#dc2626;cursor:pointer;padding:0 2px;font-weight:bold;">&times;</button>
                 </div>
             `;
@@ -3191,7 +3191,7 @@ jQuery(document).ready(function ($) {
             previewHtml = `
                 <div class="peiwm-selected-media" style="display:flex;align-items:center;gap:6px;font-size:11px;background:#e0f2fe;padding:4px 8px;border-radius:4px;border:1px solid #38bdf8;">
                     <span>📁</span>
-                    <span style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${$('<div>').text(selectedMedia.name).html()}</span>
+                    <span style="max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${$('<div>').text(selectedMedia.name).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;')}</span>
                     <button type="button" class="peiwm-clear-selection-btn" data-media-id="${mediaId}" style="background:none;border:none;color:#dc2626;cursor:pointer;padding:0 2px;font-weight:bold;">&times;</button>
                 </div>
             `;
@@ -3496,7 +3496,7 @@ jQuery(document).ready(function ($) {
         if (!text) return '';
         var div = document.createElement('div');
         div.textContent = text;
-        return div.innerHTML;
+        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
 
     // Helper: Escape HTML Attribute

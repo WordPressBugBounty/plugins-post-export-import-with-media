@@ -111,8 +111,8 @@ jQuery(document).ready(function ($) {
                         // One-time key: downloaded now and kept only in this page (never saved on the server).
                         window.PEIWMPasswordKey.download(keyText, keyName);
                         keyHtml = '<p style="margin:10px 0 6px;padding:8px 10px;background:#fff3cd;border-left:4px solid #ffc107;border-radius:4px;color:#856404;font-size:13px;">' + usersIcon('lock') +
-                                $('<div>').text(peiwm_users_ajax.strings.key_downloaded).html() +
-                                ' <code>' + $('<div>').text(response.data.password_key_id || '').html() + '</code></p>' +
+                                $('<div>').text(peiwm_users_ajax.strings.key_downloaded).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') +
+                                ' <code>' + $('<div>').text(response.data.password_key_id || '').html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</code></p>' +
                             '<button type="button" class="button button-secondary peiwm-users-key-redownload" style="display:inline-flex;align-items:center;">' + usersIcon('key') +
                                 escHtml(peiwm_users_ajax.strings.download_key) + '</button> ';
                         $(document).off('click.peiwmkey').on('click.peiwmkey', '.peiwm-users-key-redownload', function () {
@@ -120,7 +120,7 @@ jQuery(document).ready(function ($) {
                         });
                     }
                     $('#peiwm-users-export-result').html(
-                        '<p style="color:#10b981;">✅ ' + $('<div>').text(response.data.message).html() + '</p>' +
+                        '<p style="color:#10b981;">✅ ' + $('<div>').text(response.data.message).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</p>' +
                         keyHtml +
                         '<a href="' + dlUrl + '" class="button button-secondary" download>' +
                             '⬇ ' + peiwm_users_ajax.strings.download_json +
@@ -128,7 +128,7 @@ jQuery(document).ready(function ($) {
                     ).show();
                 } else {
                     $('#peiwm-users-export-result').html(
-                        '<p style="color:#ef4444;">❌ ' + $('<div>').text(response.data.message || peiwm_users_ajax.strings.error).html() + '</p>'
+                        '<p style="color:#ef4444;">❌ ' + $('<div>').text(response.data.message || peiwm_users_ajax.strings.error).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</p>'
                     ).show();
                 }
             },
@@ -147,7 +147,7 @@ jQuery(document).ready(function ($) {
     var usersImportFiles = { json: null, key: null };
 
     function escHtml(text) {
-        return $('<div>').text(String(text)).html();
+        return $('<div>').text(String(text)).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
 
     // Small inline SVG icons (file, key, lock) used instead of emoji.
@@ -302,7 +302,7 @@ jQuery(document).ready(function ($) {
             if (keyText && !window.PEIWMPasswordKey.looksValid(keyText)) {
                 $btn.prop('disabled', false).text(peiwm_users_ajax.strings.import_btn);
                 $('#peiwm-users-import-result').html(
-                    '<p style="color:#ef4444;">❌ ' + $('<div>').text(peiwm_users_ajax.strings.key_invalid).html() + '</p>'
+                    '<p style="color:#ef4444;">❌ ' + $('<div>').text(peiwm_users_ajax.strings.key_invalid).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</p>'
                 ).show();
                 return;
             }
@@ -330,7 +330,7 @@ jQuery(document).ready(function ($) {
                         renderImportSummary(response.data);
                     } else {
                         $('#peiwm-users-import-result').html(
-                            '<p style="color:#ef4444;">❌ ' + $('<div>').text(response.data.message || peiwm_users_ajax.strings.error).html() + '</p>'
+                            '<p style="color:#ef4444;">❌ ' + $('<div>').text(response.data.message || peiwm_users_ajax.strings.error).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</p>'
                         ).show();
                     }
                 },
@@ -363,7 +363,7 @@ jQuery(document).ready(function ($) {
             if (hasMismatch) {
                 var detailRows = '';
                 $.each(data.id_mismatches, function (i, m) {
-                    detailRows += '<tr><td>' + $('<div>').text(m.login).html() + '</td>' +
+                    detailRows += '<tr><td>' + $('<div>').text(m.login).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</td>' +
                         '<td>' + m.original_id + ' → ' + m.new_id + '</td></tr>';
                 });
                 rows += '<tr>' +
@@ -408,7 +408,7 @@ jQuery(document).ready(function ($) {
         if (pw.bad_key > 0)     { rows += summaryRow('⚠', peiwm_users_ajax.strings.summary_pw_bad, pw.bad_key); }
         if (pwFallback > 0) {
             rows += '<tr><td>ℹ</td><td colspan="2">' + peiwm_users_ajax.strings.summary_pw_fallback +
-                (data.password_settings_url ? ' <a href="' + $('<div>').text(data.password_settings_url).html() + '" target="_blank">' + peiwm_users_ajax.strings.summary_pw_settings + ' ↗</a>' : '') +
+                (data.password_settings_url ? ' <a href="' + $('<div>').text(data.password_settings_url).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '" target="_blank">' + peiwm_users_ajax.strings.summary_pw_settings + ' ↗</a>' : '') +
                 '</td></tr>';
         }
 

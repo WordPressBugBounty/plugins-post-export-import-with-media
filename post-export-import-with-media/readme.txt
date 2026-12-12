@@ -4,7 +4,7 @@ Tags: export, import, migration, export media, backup
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.20.0
+Stable tag: 1.20.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ That second half matters. After a migration you usually find old staging URLs, m
 
 Plenty of plugins cover part of this job. WP All Export builds custom CSV and XML files one post type at a time, and Export media with selected content adds an attachments checkbox to the core WordPress exporter. Post Export Import with Media handles posts, media, users and site configuration as one export and import workflow, with a preview step, progress tracking and post-migration cleanup tools.
 
-Support: [WordPress.org support forum](https://wordpress.org/support/plugin/post-export-import-with-media/) | Source: [GitHub](https://github.com/wpazleen/post-export-import-with-media)
+[Website](https://wpazleen.com/plugins/peiwm/) | [Documentation](https://wpazleen.com/docs-category/post-export-import-with-media/) | [Support](https://wpazleen.com/support/?plugin=peiwm)
 
 = Why people install it =
 
@@ -111,16 +111,6 @@ Remote Sync connects this site to your other WordPress sites, such as staging an
 * Every request between sites is signed and expires after 5 minutes, and executable files are refused. A connected site only reaches the post types you allow.
 * An Activity log and a built-in How it works guide explain what happened and how to fix it.
 
-== WordPress Settings, Widgets and Menus Backup ==
-
-Settings export covers seven groups: General, Writing, Reading, Discussion, Media, Permalinks and Privacy, plus the site icon. On import you choose which groups to apply, and the log shows success or failure per setting. Deprecated WordPress options are handled automatically.
-
-Widgets export with their configuration, positions and sidebar assignments, including custom HTML and media widgets. Navigation menus keep their structure, item hierarchy, custom properties, menu locations and theme assignments.
-
-== Themes and Plugins Backup as ZIP ==
-
-Export the active theme, all themes or selected themes, and the same for plugins. Each is packaged as a ZIP with the correct directory structure. On import you can replace the existing copy or keep both, and themes and plugins can be activated automatically afterwards.
-
 == Batch Processing and Scheduled Exports ==
 
 Large sites often time out during export. Batch Processing Settings control how many items run per batch, how many requests run at once, and the maximum size of a media ZIP before it splits. A recommended preset is offered based on your content size, and anything that fails or times out is listed afterwards with a one-click retry.
@@ -141,10 +131,6 @@ Scheduled Exports run Daily, Weekly or Monthly for posts, pages, media, settings
 * Agencies packaging content, menus and settings for a client handoff
 * Editors who manage content across several WordPress installations
 * Anyone who needs a content backup that includes the image files
-
-== Progress Tracking and Logs ==
-
-Each export and import shows a progress bar with percentage, timestamped logs marked success, warning or error, counts of items imported, skipped and failed, error messages that say what to do next, and a summary with file information at the end.
 
 == Installation ==
 
@@ -174,8 +160,6 @@ This plugin connects to external services only when the related feature is used.
 
 = Freemius (licensing SDK and checkout) =
 * Purpose: the plugin bundles the Freemius SDK for licensing, account and update handling, and loads the Freemius checkout when you open the checkout dialog.
-* Data sent: the SDK sends site and account details needed for licensing and updates (such as site URL, plugin and WordPress versions) after you opt in. The checkout script itself sends no form data when it loads.
-* When it connects: when you opt in or manage your account, when WordPress checks for updates, and when you open the checkout dialog in the WordPress admin.
 * Service URLs: https://api.freemius.com and https://checkout.freemius.com
 * Terms: https://freemius.com/terms/
 * Privacy Policy: https://freemius.com/privacy/
@@ -188,23 +172,17 @@ This plugin connects to external services only when the related feature is used.
 
 = WordPress.org Plugin Directory API =
 * Purpose: shows live version numbers and icons on the More Tools screen.
-* Data sent: no data about your site or its content.
-* When it connects: only when you open the More Tools screen. Results are cached locally for 10 days.
 * Service URL: https://api.wordpress.org
 * Privacy Policy: https://wordpress.org/about/privacy/
 
 = Google Drive (Google Drive Storage Mode) =
 * Purpose: saves scheduled backup files to a "PEIWM Backups" folder in your Google Drive.
-* Data sent: the backup files you choose to store, and the Google OAuth Client ID and Secret you create yourself in Google Cloud Console to authorize the connection.
-* When it connects: only when you enable Google Drive Storage Mode and connect your account.
 * Service URL: https://drive.google.com and https://www.googleapis.com
 * Terms: https://policies.google.com/terms
 * Privacy Policy: https://policies.google.com/privacy
 
 = AI provider you choose (AI Connection) =
 * Purpose: generates suggested titles, ALT text and SEO descriptions in the Media Title & ALT Editor and the Bulk SEO Meta Editor.
-* Data sent: the post content, or the image itself for ALT text, for the items you ask the AI to process, together with the API key you entered. Your key is stored encrypted on your site.
-* When it connects: only when you set up AI Connection and run an AI action. No provider is called by default.
 * Service URL: depends on the provider you select: OpenAI (https://openai.com/policies/privacy-policy), Anthropic (https://www.anthropic.com/legal/privacy), Google Gemini (https://policies.google.com/privacy), OpenRouter (https://openrouter.ai/privacy), Mistral AI, Groq, DeepSeek, xAI, or a local Ollama or LM Studio server on your own machine. Read the terms and privacy policy of the provider you pick.
 
 = Your connected WordPress sites (Remote Sync) =
@@ -319,6 +297,9 @@ Post in the [support forum](https://wordpress.org/support/plugin/post-export-imp
 4. WordPress settings export and import screen with the seven settings groups and site icon.
 
 == Changelog ==
+
+= 1.20.1 – 2026-12-12 =
+* Security: Hardened security and improved overall protection.
 
 = 1.20.0 – 2026-12-09 =
 * New: Remote Sync menu to connect several WordPress sites and keep posts, pages, SEO data, custom fields, terms and images in sync, including local and live sites.

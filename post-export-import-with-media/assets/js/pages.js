@@ -318,7 +318,7 @@ jQuery(document).ready(function ($) {
             html += '<label class="peiwm-selective-item">' +
                 '<input type="checkbox" class="peiwm-selective-checkbox" data-id="' + page.ID + '" checked>' +
                 '<span class="peiwm-selective-info">' +
-                    '<span class="peiwm-selective-title">' + $('<div>').text(page.post_title || 'Untitled').html() + '</span>' +
+                    '<span class="peiwm-selective-title">' + $('<div>').text(page.post_title || 'Untitled').html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</span>' +
                     '<span class="peiwm-selective-meta">' + date + ' ' + status + '</span>' +
                 '</span>' +
             '</label>';
@@ -436,7 +436,7 @@ jQuery(document).ready(function ($) {
                 '<label style="display:flex;align-items:center;gap:0.5rem;flex:1;cursor:pointer;min-width:0;">' +
                     '<input type="checkbox" class="peiwm-selective-checkbox" data-index="' + index + '" checked>' +
                     '<span class="peiwm-selective-info">' +
-                        '<span class="peiwm-selective-title">' + $('<div>').text(page.post_title || 'Untitled').html() + '</span>' +
+                        '<span class="peiwm-selective-title">' + $('<div>').text(page.post_title || 'Untitled').html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</span>' +
                         '<span class="peiwm-selective-meta">' + date + '</span>' +
                     '</span>' +
                 '</label>' +
@@ -481,7 +481,7 @@ jQuery(document).ready(function ($) {
         const body = `
             <div style="text-align:left;">
                 <p style="margin-bottom:1rem;color:#4a5568;">
-                    <strong>${$('<div>').text(title).html()}</strong><br>
+                    <strong>${$('<div>').text(title).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;')}</strong><br>
                     <small>Original status: <span class="peiwm-selective-status peiwm-status-${originalStatus}">${originalStatus}</span></small>
                 </p>
                 <label style="display:block;margin-bottom:0.5rem;font-weight:600;">Import as status:</label>

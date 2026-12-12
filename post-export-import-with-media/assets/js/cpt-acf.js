@@ -549,7 +549,7 @@
 					'<label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;">' +
 						'<input type="checkbox" class="peiwm-acf-group-checkbox" data-group="' + gi + '" checked ' +
 							'style="margin:0;">' +
-						'<span>' + $( '<span>' ).text( group.title ).html() + '</span>' +
+						'<span>' + $( '<span>' ).text( group.title ).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '</span>' +
 						'<span style="font-weight:400;color:#6b7280;">(' + group.fields.length + ' fields)</span>' +
 					'</label>' +
 				'</div>'
@@ -568,19 +568,19 @@
 
 				var $item = $(
 					'<label class="peiwm-acf-field-item" ' +
-						'data-label="' + $( '<span>' ).text( field.label ).html() + '" ' +
-						'data-name="' + $( '<span>' ).text( field.name ).html() + '" ' +
+						'data-label="' + $( '<span>' ).text( field.label ).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '" ' +
+						'data-name="' + $( '<span>' ).text( field.name ).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '" ' +
 						'style="display:flex;align-items:center;gap:8px;padding:5px 12px 5px 24px;' +
 							'cursor:pointer;border-bottom:1px solid #f1f5f9;' +
 							'transition:background 0.1s;" ' +
 						'onmouseover="this.style.background=\'#f8fafc\'" ' +
 						'onmouseout="this.style.background=\'\'">' +
 						'<input type="checkbox" class="peiwm-acf-field-checkbox" ' +
-							'value="' + $( '<span>' ).text( field.key ).html() + '" checked ' +
+							'value="' + $( '<span>' ).text( field.key ).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') + '" checked ' +
 							'style="margin:0;flex-shrink:0;">' +
 						'<span style="flex:1;min-width:0;">' +
 							'<span style="font-size:0.85rem;color:#111827;font-weight:500;">' +
-								$( '<span>' ).text( field.label ).html() +
+								$( '<span>' ).text( field.label ).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;') +
 							'</span>' +
 							'<span style="font-size:0.75rem;color:#9ca3af;margin-left:4px;">' +
 								field.name +
@@ -865,7 +865,7 @@
 			}
 
 			$.each( data.posts, function ( i, post ) {
-				var escapedTitle   = $( '<div>' ).text( post.post_title ).html();
+				var escapedTitle   = $( '<div>' ).text( post.post_title ).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 				var originalStatus = post.post_status || 'publish';
 				var $item = $(
 					'<div class="peiwm-selective-item" data-id="' + post.ID + '" data-title="' + escapedTitle + '">' +
@@ -1208,7 +1208,7 @@
 		$.each( posts, function ( listIdx, post ) {
 			var title          = post.post_title || '(no title)';
 			var originalStatus = post.post_status || 'publish';
-			var escapedTitle   = $( '<div>' ).text( title ).html();
+			var escapedTitle   = $( '<div>' ).text( title ).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 			var globalIdx      = post._globalIdx !== undefined ? post._globalIdx : listIdx;
 			var date           = post.post_date ? post.post_date.slice( 0, 10 ) : '';
 
@@ -1252,7 +1252,7 @@
 		var settings       = window.peiwmCptImportSettings[ index ] || { force_status: 'original' };
 		var title          = post.post_title || '(no title)';
 		var originalStatus = post.post_status || 'publish';
-		var escapedTitle   = $( '<div>' ).text( title ).html();
+		var escapedTitle   = $( '<div>' ).text( title ).html().replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
 		var body =
 			'<div style="text-align:left;">' +
